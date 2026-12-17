@@ -18,6 +18,14 @@ class HouseRules:
 
 
 @dataclass(frozen=True)
+class AnalysisSettings:
+    turnover_noise_share: float = 0.3
+    turnover_max_gap_hours: float = 2.0
+    turnover_min_hours: float = 6.0
+    liquidity_full_at: float = 20.0
+
+
+@dataclass(frozen=True)
 class Config:
     region: str = "eu"
     set_key: str = "B"
@@ -26,6 +34,7 @@ class Config:
     user_agent: str = "ah-rnd/0.1 (personal auction analysis app)"
     hourly_retention_days: int = 30
     house_rules: dict[str, HouseRules] = field(default_factory=dict)
+    analysis: AnalysisSettings = field(default_factory=AnalysisSettings)
 
     def rules_for(self, faction: str) -> HouseRules:
         return self.house_rules.get(faction, HouseRules())
@@ -63,4 +72,5 @@ def load_config(root: Path = ROOT) -> Config:
         user_agent=raw.get("user_agent", Config.user_agent),
         hourly_retention_days=int((raw.get("storage") or {}).get("hourly_retention_days", 30)),
         house_rules=rules,
+        analysis=AnalysisSettings(**(raw.get("analysis") or {})),
     )

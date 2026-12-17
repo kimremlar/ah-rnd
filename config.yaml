@@ -9,9 +9,17 @@ user_agent: "ah-rnd/0.1 (personal auction analysis app; local use)"
 storage:
   hourly_retention_days: 30   # hourly rows older than this are dropped (daily rollups stay)
 
-# Auction-house cut and deposit per faction. Classic values; confirm them in Forever.
-# deposit_pct is a share of the item's vendor sell price per 12 h of listing.
+# Auction-house cut per faction: Classic values (5 % faction houses, 15 % Blackwater); confirm in Forever.
+# deposit_pct: the game bases the deposit on the vendor price, which the API does not give, so this
+# is a GUESS expressed as a share of the selling price. It only costs you when a listing expires.
 houses:
-  alliance: {ah_cut: 0.05, deposit_pct: 0.05}
-  horde:    {ah_cut: 0.05, deposit_pct: 0.05}
-  neutral:  {ah_cut: 0.15, deposit_pct: 0.25}
+  alliance: {ah_cut: 0.05, deposit_pct: 0.01}
+  horde:    {ah_cut: 0.05, deposit_pct: 0.01}
+  neutral:  {ah_cut: 0.15, deposit_pct: 0.05}
+
+# Settings for the derived measures (ah/metrics.py).
+analysis:
+  turnover_noise_share: 0.3   # share of quantity drops assumed to be cancellations/expiries, not sales
+  turnover_max_gap_hours: 2   # ignore quantity drops across longer gaps between scans
+  turnover_min_hours: 6       # hours of consecutive scans needed before a per-day estimate is shown
+  liquidity_full_at: 20       # units sold per day that count as fully liquid

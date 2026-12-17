@@ -120,6 +120,33 @@ CREATE TABLE IF NOT EXISTS recipe_reagents (
     PRIMARY KEY (spell, item_id)
 ) WITHOUT ROWID;
 
+-- Derived measures per item, recomputed after every collect (ah/analysis.py). Safe to drop.
+CREATE TABLE IF NOT EXISTS item_metrics (
+    house_id         INTEGER NOT NULL,
+    item_id          INTEGER NOT NULL,
+    computed_at      INTEGER NOT NULL,
+    ts               INTEGER NOT NULL,  -- scan the "now" values come from
+    minp             INTEGER,
+    mkt              INTEGER,
+    med              INTEGER,
+    qty              INTEGER,
+    n                INTEGER,
+    ma_24h           REAL,              -- mean market value, last 24 h of scans
+    ma_7d            REAL,              -- mean daily market value, last 7 days
+    typical_price    REAL,              -- median daily market value, last 7 days
+    discount         REAL,              -- 1 - minp / typical_price (0.2 = 20 % under typical); one unit can drive it
+    discount_mkt     REAL,              -- 1 - mkt / typical_price: the cheapest 15 % of units, harder to fake
+    cv_14d           REAL,              -- coefficient of variation of daily market value, 14 days
+    chg_24h          REAL,              -- market value vs. 24 h ago (fraction)
+    chg_7d           REAL,              -- market value vs. 7 days ago (fraction)
+    est_sold_per_day REAL,              -- OUR estimate from quantity drops (see metrics.turnover_estimate)
+    est_hours        REAL,              -- hours of scans behind that estimate
+    tsm_sold_per_day REAL,              -- TSM region figure via Umbral
+    sale_rate        REAL,              -- TSM: share of auctions that sell
+    liquidity        REAL,              -- 0..1, metrics.liquidity_factor
+    PRIMARY KEY (house_id, item_id)
+) WITHOUT ROWID;
+
 CREATE INDEX IF NOT EXISTS idx_recipes_product ON recipes(product);
 CREATE INDEX IF NOT EXISTS idx_reagents_item ON recipe_reagents(item_id);
 CREATE INDEX IF NOT EXISTS idx_hourly_ts ON prices_hourly(house_id, ts);

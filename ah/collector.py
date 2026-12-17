@@ -12,7 +12,7 @@ import sqlite3
 import time
 from dataclasses import dataclass
 
-from . import db
+from . import analysis, db
 from .client import ApiError, UmbralClient
 from .config import Config
 
@@ -49,6 +49,7 @@ def collect_house(
         return HouseResult(faction, snap.house, "unchanged", ts=snap.ts)
     db.rollup_days(conn, snap.house, [db.day_of(snap.ts)])
     db.prune_hourly(conn, snap.house, cfg.hourly_retention_days, now=now)
+    analysis.compute_house(conn, snap.house, cfg.analysis, now=now)
     return HouseResult(faction, snap.house, "stored", rows=len(snap.rows), ts=snap.ts)
 
 

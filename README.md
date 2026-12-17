@@ -15,8 +15,8 @@ republished as a price feed. This app runs locally and keeps the data local.
 | 0 | Map the API | done |
 | 1 | API client + collector | done |
 | 2 | Storage (SQLite) | done |
-| 3 | Calculations (median, volatility, moving averages, turnover, profit after cut) | next |
-| 4 | Trading screen (incl. cross-house gaps) | |
+| 3 | Calculations (median, volatility, moving averages, turnover, profit after cut) | done |
+| 4 | Trading screen (incl. cross-house gaps) | next |
 | 5 | Phase screen + phase calendar | |
 | 6 | Craft analysis | |
 | 7 | Watchlist + highlights | |
@@ -78,6 +78,32 @@ On macOS cron does not catch up after sleep; launchd does.
 | `ah backfill` | Reloads Umbral's daily history (up to 90 days) and the recipe list |
 | `ah status` | What is stored, and when the last scan was |
 | `ah houses` | Realm types and house ids, to pick `set` and `factions` |
+| `ah metrics` | Recomputes the derived measures (also done after every stored scan) |
+| `ah top [--faction neutral] [--min-gold 1]` | Quick terminal list of liquid items furthest under their typical price |
+
+## Derived measures
+
+`item_metrics` holds one row per item and house, rebuilt after every stored scan
+(`ah/analysis.py`, using the pure functions in `ah/metrics.py`, which `tests/test_metrics.py` covers).
+
+| Measure | How |
+|---|---|
+| `typical_price` | Median of the daily market value over the last 7 full days. The median ignores a single spike day |
+| `discount` | `1 - minp / typical_price`. One cheap unit is enough to move it |
+| `discount_mkt` | `1 - mkt / typical_price`, where `mkt` is the average of the cheapest 15 % of units: harder for a single listing to fake, so screens sort on it |
+| `ma_24h`, `ma_7d` | Mean market value over the last 24 h of scans / the last 7 full days |
+| `cv_14d` | Volatility: standard deviation / mean of the daily market value over 14 days (0.10 = swings of about 10 %) |
+| `chg_24h`, `chg_7d` | Market value now against 24 h / 7 days ago |
+| `tsm_sold_per_day`, `sale_rate` | TSM's sales figures, passed on by Umbral. The main demand signal |
+| `est_sold_per_day` | **Our estimate**, from falls in listed quantity between scans at most 2 h apart, minus 30 % assumed to be cancellations and expiries. Shown only after 6 h of consecutive scans. A cross-check and fallback, not a sales count |
+| `liquidity` | 0..1: grows with sales per day (log scale, full at 20/day), damped when the listed stock covers more than 3 days of sales |
+
+Profit per unit (used from step 4 on):
+`sell × (1 − ah_cut) − buy − deposit × (1 − p_sell)`. The deposit is refunded when an item sells,
+so only the expected share of expiring listings costs it. `deposit_pct` in `config.yaml` is a guess,
+because the game bases the deposit on the vendor price, which the API does not give.
+
+All thresholds and the estimate's assumptions are in `config.yaml` under `analysis:`.
 
 ## Data and its limits
 

@@ -9,7 +9,7 @@ import time
 from datetime import datetime, timezone
 from logging.handlers import RotatingFileHandler
 
-from . import collector, db
+from . import analysis, collector, db
 from .client import UmbralClient
 from .config import ROOT, load_config
 
@@ -80,6 +80,44 @@ def cmd_status(args: argparse.Namespace) -> int:
     return 0
 
 
+def _gold(copper: float | None) -> str:
+    return "-" if copper is None else f"{copper / 10000:,.2f}g"
+
+
+def _pct(x: float | None) -> str:
+    return "-" if x is None else f"{x * 100:+.0f}%"
+
+
+def cmd_metrics(args: argparse.Namespace) -> int:
+    cfg = load_config()
+    conn = db.connect(cfg.database)
+    for faction in cfg.factions:
+        house = db.house_id(conn, cfg.region, cfg.set_key, faction)
+        if house is not None:
+            print(f"{faction:9} house={house} items={analysis.compute_house(conn, house, cfg.analysis)}")
+    return 0
+
+
+def cmd_top(args: argparse.Namespace) -> int:
+    """Quick look in the terminal: liquid items furthest below their typical price."""
+    cfg = load_config()
+    conn = db.connect(cfg.database)
+    house = db.house_id(conn, cfg.region, cfg.set_key, args.faction)
+    rows = conn.execute(
+        "SELECT i.name, m.* FROM item_metrics m JOIN items i USING (item_id) "
+        "WHERE m.house_id=? AND m.discount_mkt IS NOT NULL AND m.liquidity >= ? AND m.typical_price >= ? "
+        "ORDER BY m.discount_mkt DESC LIMIT ?",
+        (house, args.min_liquidity, args.min_gold * 10000, args.limit),
+    ).fetchall()
+    print(f"{'item':32} {'now':>11} {'typical':>11} {'mkt':>11} {'disc':>5} {'dmkt':>5} {'cv14':>5} {'sold/d':>7} {'liq':>4}")
+    for r in rows:
+        sold = r["tsm_sold_per_day"] if r["tsm_sold_per_day"] is not None else r["est_sold_per_day"]
+        print(f"{r['name'][:32]:32} {_gold(r['minp']):>11} {_gold(r['typical_price']):>11} "
+              f"{_gold(r['mkt']):>11} {_pct(-r['discount']):>5} {_pct(-r['discount_mkt']):>5} {'-' if r['cv_14d'] is None else f"{r['cv_14d']:.2f}":>5} {(sold or 0):7.1f} {r['liquidity']:4.2f}")
+    print("Data by Umbral Market - https://umbralmarket.com/forever")
+    return 0
+
+
 def cmd_houses(args: argparse.Namespace) -> int:
     cfg = load_config()
     with UmbralClient(cfg.user_agent, cfg.region) as client:
@@ -98,9 +136,16 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("backfill", help="load daily history and recipes from Umbral")
     sub.add_parser("status", help="show what is stored")
     sub.add_parser("houses", help="list realm types and house ids")
+    sub.add_parser("metrics", help="recompute derived measures from stored prices")
+    top = sub.add_parser("top", help="liquid items furthest below their typical price")
+    top.add_argument("--faction", default="alliance")
+    top.add_argument("--limit", type=int, default=25)
+    top.add_argument("--min-liquidity", type=float, default=0.3)
+    top.add_argument("--min-gold", type=float, default=1.0, help="ignore items typically worth less")
     args = parser.parse_args(argv)
     _setup_logging(args.verbose)
-    handler = {"collect": cmd_collect, "backfill": cmd_backfill, "status": cmd_status, "houses": cmd_houses}
+    handler = {"collect": cmd_collect, "backfill": cmd_backfill, "status": cmd_status, "houses": cmd_houses,
+               "metrics": cmd_metrics, "top": cmd_top}
     return handler[args.command](args)
 
 
