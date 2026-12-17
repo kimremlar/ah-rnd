@@ -70,6 +70,8 @@ class Config:
     analysis: AnalysisSettings = field(default_factory=AnalysisSettings)
     trading: TradingSettings = field(default_factory=TradingSettings)
     crafting: CraftSettings = field(default_factory=CraftSettings)
+    notify_macos: bool = False
+    alert_cooldown_hours: float = 24.0
 
     def rules_for(self, faction: str) -> HouseRules:
         return self.house_rules.get(faction, HouseRules())
@@ -110,4 +112,6 @@ def load_config(root: Path = ROOT) -> Config:
         analysis=AnalysisSettings(**(raw.get("analysis") or {})),
         trading=TradingSettings(**(raw.get("trading") or {})),
         crafting=CraftSettings(**(raw.get("crafting") or {})),
+        notify_macos=bool((raw.get("watchlist") or {}).get("notify_macos", False)),
+        alert_cooldown_hours=float((raw.get("watchlist") or {}).get("alert_cooldown_hours", 24)),
     )

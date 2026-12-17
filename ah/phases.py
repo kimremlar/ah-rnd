@@ -223,7 +223,7 @@ def event_study(conn: sqlite3.Connection, house: int, phase: Phase) -> list[dict
     rows = []
     for label, ids in groups:
         idx = group_index(conn, house, ids)
-        row: dict[str, Any] = {"label": label, "n_items": len(ids)}
+        row: dict[str, Any] = {"label": label, "n_items": len(ids), "price_now": _median_mkt_now(conn, house, ids)}
         for key, a, b in WINDOWS:
             start = phase.start + a * DAY
             end = phase.start + b * DAY if b is not None else (idx[-1][0] if idx else start)
@@ -233,6 +233,15 @@ def event_study(conn: sqlite3.Connection, house: int, phase: Phase) -> list[dict
             row[key + " ex"] = None if change is None or mkt is None else (1 + change) / (1 + mkt) - 1
         rows.append(row)
     return rows
+
+
+def _median_mkt_now(conn: sqlite3.Connection, house: int, ids: list[int]) -> float | None:
+    """Median current market value of a group: shows whether a % move is gold or copper."""
+    if not ids:
+        return None
+    q = f"SELECT mkt FROM item_metrics WHERE house_id=? AND mkt>0 AND item_id IN ({','.join('?' * len(ids))})"
+    values = [r[0] for r in conn.execute(q, [house, *ids])]
+    return median(values) if values else None
 
 
 def _item_names(conn: sqlite3.Connection, ids: list[int]) -> list[tuple[str, int]]:

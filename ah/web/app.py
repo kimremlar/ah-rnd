@@ -14,10 +14,11 @@ from typing import Any
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
+from urllib.parse import urlparse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
-from .. import crafting, db, phases, trading
+from .. import crafting, db, phases, trading, watch
 from ..client import CREDIT_TEXT, CREDIT_URL, ITEM_URL
 from ..config import Config, CraftSettings, TradingSettings, load_config
 
@@ -75,7 +76,17 @@ def create_app(cfg: Config | None = None) -> FastAPI:
         return {f: h for f, h in found.items() if h is not None}
 
     def page(request: Request, name: str, **ctx: Any) -> HTMLResponse:
-        return templates.TemplateResponse(request, name, {"cfg": cfg, **ctx})
+        c = conn()
+        base = {"cfg": cfg, "unseen_alerts": watch.unseen_count(c), "watched": watch.watched_ids(c)}
+        return templates.TemplateResponse(request, name, {**base, **ctx})
+
+    @app.middleware("http")
+    async def same_origin_posts(request: Request, call_next):
+        """The UI only listens on localhost, but a web page in the same browser could still POST to it.
+        Refuse a state change whose Origin or Referer is another site."""
+        if request.method == "POST" and not _same_origin(request):
+            return HTMLResponse("Forespørsel fra en annen side avvist.", status_code=403)
+        return await call_next(request)
 
     @app.get("/")
     def index() -> RedirectResponse:
@@ -106,6 +117,38 @@ def create_app(cfg: Config | None = None) -> FastAPI:
     def crafting_page(request: Request) -> HTMLResponse:
         return page(request, "crafting.html", **_crafting_context(request, cfg, conn(), houses))
 
+    @app.get("/watchlist", response_class=HTMLResponse)
+    def watchlist_page(request: Request) -> HTMLResponse:
+        c = conn()
+        rows = watch.current(c, houses(c))
+        names = {r[0]: (r[1], r[2]) for r in c.execute("SELECT item_id, name, quality FROM items")}
+        return page(request, "watchlist.html", rows=rows, names=names, alerts=watch.recent_alerts(c),
+                    describe=watch.describe, rule_label=watch.RULE_LABEL)
+
+    @app.post("/watchlist")
+    async def watchlist_save(request: Request) -> RedirectResponse:
+        form = await request.form()
+        c = conn()
+        item_id = _item_id(form.get("item_id"))
+        if c.execute("SELECT 1 FROM items WHERE item_id=?", (item_id,)).fetchone() is None:
+            raise HTTPException(400, "unknown item")
+        faction = form.get("faction") or None
+        if faction is not None and faction not in houses(c):
+            raise HTTPException(400, "unknown house")
+        watch.save(c, item_id, faction, _gold_field(form.get("buy_below")), _gold_field(form.get("sell_above")),
+                   _pct_field(form.get("min_discount")), str(form.get("note") or "")[:200])
+        return RedirectResponse(f"/item/{item_id}?saved=1", status_code=303)
+
+    @app.post("/watchlist/{watch_id}/delete")
+    def watchlist_delete(watch_id: int) -> RedirectResponse:
+        watch.remove(conn(), watch_id)
+        return RedirectResponse("/watchlist", status_code=303)
+
+    @app.post("/alerts/seen")
+    def alerts_seen() -> RedirectResponse:
+        watch.mark_seen(conn())
+        return RedirectResponse("/watchlist", status_code=303)
+
     @app.get("/item/{item_id}", response_class=HTMLResponse)
     def item_page(request: Request, item_id: int) -> HTMLResponse:
         c = conn()
@@ -116,7 +159,9 @@ def create_app(cfg: Config | None = None) -> FastAPI:
             f: c.execute("SELECT * FROM item_metrics WHERE house_id=? AND item_id=?", (h, item_id)).fetchone()
             for f, h in houses(c).items()
         }
-        return page(request, "item.html", item=item, metrics=metrics)
+        item_watches = [w for w in watch.watches(c) if w.item_id == item_id]
+        return page(request, "item.html", item=item, metrics=metrics, item_watches=item_watches,
+                    saved=request.query_params.get("saved") == "1")
 
     @app.get("/api/item/{item_id}/series")
     def item_series(item_id: int) -> JSONResponse:
@@ -236,6 +281,38 @@ def _trading_context(request: Request, cfg: Config, c: sqlite3.Connection, house
         "rows": rows[:limit], "total": len(rows), "limit": limit,
         "rules": cfg.rules_for(sell), "scan_ts": _scan_ts(c, hs[buy]),
     }
+
+
+def _same_origin(request: Request) -> bool:
+    source = request.headers.get("origin") or request.headers.get("referer")
+    if not source:
+        return True  # a plain form post from a browser always sends one of them; tools may not
+    return urlparse(source).netloc == request.headers.get("host")
+
+
+def _item_id(raw: Any) -> int:
+    try:
+        return int(str(raw))
+    except ValueError:
+        raise HTTPException(400, "bad item id") from None
+
+
+def _gold_field(raw: Any) -> int | None:
+    """Gold typed in a form ("12.5" or "12,5") to copper; empty or invalid = rule off."""
+    try:
+        value = float(str(raw).replace(",", ".")) if raw not in (None, "") else None
+    except ValueError:
+        return None
+    return int(round(value * 10_000)) if value is not None and value >= 0 else None
+
+
+def _pct_field(raw: Any) -> float | None:
+    """Percent typed in a form ("20") to a fraction; empty or invalid = rule off."""
+    try:
+        value = float(str(raw).replace(",", ".")) if raw not in (None, "") else None
+    except ValueError:
+        return None
+    return value / 100 if value is not None and 0 < value < 100 else None
 
 
 def _other(faction: str, hs: dict[str, int]) -> str:

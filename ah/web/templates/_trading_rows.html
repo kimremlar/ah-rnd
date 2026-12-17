@@ -30,8 +30,8 @@
   </thead>
   <tbody>
   {% for c in rows %}
-    <tr>
-      <td><a class="{{ quality_class.get(c.quality, '') }}" href="{{ item_url.format(id=c.item_id) }}"
+    <tr class="{{ 'watched' if c.item_id in watched }}">
+      <td>{% if c.item_id in watched %}<span class="star" title="På watchlisten">★</span> {% endif %}<a class="{{ quality_class.get(c.quality, '') }}" href="{{ item_url.format(id=c.item_id) }}"
              target="_blank" rel="noopener">{{ c.name }}</a></td>
       <td class="r">{{ c.buy_price|gold }}</td>
       <td class="r">{{ c.sell_price|gold }}</td>

@@ -50,3 +50,8 @@ crafting:
     "Transmute: Arcanite": 2
     "Transmute: *": 1
     "Mooncloth": 4
+
+# Watchlist alerts (the items and thresholds are edited on the Watchlist page and the item pages).
+watchlist:
+  alert_cooldown_hours: 24    # a rule that keeps holding alerts again after this long, not every hour
+  notify_macos: false         # true: the hourly collector also shows a macOS notification for new alerts

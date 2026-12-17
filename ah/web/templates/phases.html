@@ -50,13 +50,15 @@
 
 {% if selected %}
 <h2>Prisutvikling rundt «{{ selected.name }}» ({{ selected.start_date }})</h2>
-<p class="meta">Endring i perioden, og i parentes endringen <b>utover markedet</b>. «–» betyr at det ikke finnes data for hele vinduet ennå.</p>
+<p class="meta">Endring i perioden, og i parentes endringen <b>utover markedet</b>. «–» betyr at det ikke finnes data for hele vinduet ennå.
+  Se på «Pris nå»: store prosenter på items under 1g (grå) er ofte bare noen få kobber.</p>
 <table class="grid compact">
-  <thead><tr><th>Gruppe</th><th class="r">Items</th>{% for w in windows %}<th class="r">{{ w }}</th>{% endfor %}</tr></thead>
+  <thead><tr><th>Gruppe</th><th class="r">Items</th><th class="r" title="Median markedsverdi nå: viser om en %-endring er gull eller kobber">Pris nå</th>{% for w in windows %}<th class="r">{{ w }}</th>{% endfor %}</tr></thead>
   <tbody>
   {% for r in study %}
     <tr>
       <td>{{ r.label }}</td><td class="r">{{ r.n_items }}</td>
+      <td class="r {{ 'meta' if r.price_now is not none and r.price_now < 10000 }}">{{ r.price_now|gold }}</td>
       {% for w in windows %}
         {% set v = r[w] %}{% set x = r[w ~ ' ex'] %}
         <td class="r {{ 'good' if v is not none and v > 0 else ('bad' if v is not none and v < 0) }}">
@@ -65,7 +67,7 @@
       {% endfor %}
     </tr>
   {% else %}
-    <tr><td colspan="7" class="empty">Fasen har ingen kategorier eller items å måle.</td></tr>
+    <tr><td colspan="8" class="empty">Fasen har ingen kategorier eller items å måle.</td></tr>
   {% endfor %}
   </tbody>
 </table>
@@ -80,15 +82,15 @@
   og items med <b>trend mot marked</b> over null holder seg bedre enn markedet.
 </p>
 {% endif %}
-<p class="meta">Navngitte items først, deretter kategori-items med likviditet ≥ 0,2. Sortert på pris mot egen 30-dagers median (billigst først).</p>
+<p class="meta">◆ = navngitt i kalenderen, ★ = på watchlisten. Navngitte items først, deretter kategori-items med likviditet ≥ 0,2. Sortert på pris mot egen 30-dagers median (billigst først).</p>
 <table class="grid compact">
   <thead><tr><th>Item</th><th class="r">Nå</th><th class="r">Median 30d</th><th class="r">Mot 30d</th>
     <th class="r">Trend/d</th><th class="r" title="Itemets trend minus markedets">Trend mot marked</th>
     <th class="r">Antall</th><th class="r">Solgt/d</th><th class="r">Likv.</th><th class="r">Vol.</th><th></th></tr></thead>
   <tbody>
   {% for c in cands %}
-    <tr>
-      <td>{% if c.named %}★ {% endif %}<a class="{{ quality_class.get(c.quality, '') }}" href="{{ item_url.format(id=c.item_id) }}" target="_blank" rel="noopener">{{ c.name }}</a></td>
+    <tr class="{{ 'watched' if c.item_id in watched }}">
+      <td>{% if c.item_id in watched %}<span class="star" title="På watchlisten">★</span> {% endif %}{% if c.named %}<span title="Navngitt i fasekalenderen">◆</span> {% endif %}<a class="{{ quality_class.get(c.quality, '') }}" href="{{ item_url.format(id=c.item_id) }}" target="_blank" rel="noopener">{{ c.name }}</a></td>
       <td class="r">{{ c.mkt|gold }}</td><td class="r">{{ c.median_30d|gold }}</td>
       <td class="r {{ 'good' if c.vs_30d is not none and c.vs_30d < -0.2 }}">{{ c.vs_30d|pct(true) }}</td>
       <td class="r">{{ '–' if c.trend is none else '%+.1f %%'|format(c.trend * 100) }}</td>

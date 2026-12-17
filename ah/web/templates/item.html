@@ -39,6 +39,43 @@
   </tbody>
 </table>
 
+<h2>Watchlist{% if item.item_id in watched %} <span class="star">★</span>{% endif %}</h2>
+{% if saved %}<p class="good">Lagret.</p>{% endif %}
+{% if item_watches %}
+<ul class="watches">
+  {% for w in item_watches %}
+  <li>{{ faction_label[w.faction] if w.faction else 'Alle hus' }}:
+    {% if w.buy_below is not none %}kjøp under {{ w.buy_below|gold }}{% endif %}
+    {% if w.sell_above is not none %} · selg over {{ w.sell_above|gold }}{% endif %}
+    {% if w.min_discount is not none %} · rabatt ≥ {{ w.min_discount|pct }}{% endif %}
+    {% if w.note %} · <i>{{ w.note }}</i>{% endif %}
+    <form method="post" action="/watchlist/{{ w.id }}/delete" class="inline"><button class="btn" type="submit">Fjern</button></form>
+  </li>
+  {% endfor %}
+</ul>
+{% endif %}
+<form class="filters" method="post" action="/watchlist">
+  <input type="hidden" name="item_id" value="{{ item.item_id }}">
+  <label>Hus
+    <select name="faction">
+      <option value="">Alle</option>
+      {% for f in metrics %}<option value="{{ f }}">{{ faction_label[f] }}</option>{% endfor %}
+    </select>
+  </label>
+  <label title="Varsle når laveste buyout er på eller under denne prisen">Kjøp under (g)
+    <input type="text" inputmode="decimal" name="buy_below" size="8" placeholder="f.eks. 12,5">
+  </label>
+  <label title="Varsle når selv den billigste oppføringen er på eller over denne prisen">Selg over (g)
+    <input type="text" inputmode="decimal" name="sell_above" size="8">
+  </label>
+  <label title="Varsle når markedsverdien er minst så mange prosent under typisk pris">Min. rabatt (%)
+    <input type="text" inputmode="decimal" name="min_discount" size="5" placeholder="20">
+  </label>
+  <label>Notat <input type="text" name="note" size="24" maxlength="200"></label>
+  <button class="btn primary" type="submit">{{ 'Lagre / oppdater' if item_watches else 'Legg til i watchlist' }}</button>
+</form>
+<p class="meta">Samme item og hus på nytt erstatter den gamle regelen. Tomt felt = regelen er av.</p>
+
 <h2>Markedsverdi per dag</h2>
 <div class="chart" id="daily" data-item="{{ item.item_id }}"></div>
 <h2>Per time (siste 30 dager vi har samlet)</h2>

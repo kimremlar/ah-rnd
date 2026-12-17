@@ -46,14 +46,14 @@
   </thead>
   <tbody>
   {% for r in rows %}
-    <tr>
+    <tr class="{{ 'watched' if r.product.item_id in watched }}">
       <td>
         <details>
-          <summary>{{ r.recipe.name }}</summary>
+          <summary>{% if r.product.item_id in watched %}<span class="star" title="Produktet er på watchlisten">★</span> {% endif %}{{ r.recipe.name }}</summary>
           <table class="reagents">
             {% for l in r.lines %}
             <tr>
-              <td><a href="{{ item_url.format(id=l.item_id) }}" target="_blank" rel="noopener">{{ l.name }}</a></td>
+              <td>{% if l.item_id in watched %}<span class="star">★</span> {% endif %}<a href="{{ item_url.format(id=l.item_id) }}" target="_blank" rel="noopener">{{ l.name }}</a></td>
               <td class="r">× {{ l.qty|num(0) }}</td>
               <td class="r">{{ l.unit|gold }}</td>
               <td class="r">{{ l.total|gold }}</td>

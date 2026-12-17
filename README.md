@@ -19,7 +19,7 @@ republished as a price feed. This app runs locally and keeps the data local.
 | 4 | Trading screen (incl. cross-house gaps) | done |
 | 5 | Phase screen + phase calendar | done |
 | 6 | Craft analysis | done |
-| 7 | Watchlist + highlights | next |
+| 7 | Watchlist + highlights | done |
 
 ## Setup
 
@@ -187,6 +187,26 @@ Two things the API does not give, so you maintain them:
 - **Cooldowns** under `crafting.cooldowns` in `config.yaml` (transmutes, Mooncloth). The defaults are
   Classic values marked ANTATT. In Classic all transmutes share one cooldown, so only one of them
   can be made per cooldown, whichever the list shows.
+
+## Watchlist
+
+http://127.0.0.1:8050/watchlist. Add an item from its item page (the "Graf" button in any table):
+choose a house or all, and any of three rules (`ah/watch.py`):
+
+| Rule | Alerts when |
+|---|---|
+| Kjøp under | the lowest buyout is at or under your price: there is a unit to buy |
+| Selg over | even the cheapest listing is at or over your price: a good time to list |
+| Min. rabatt | the market value is at least this far under the typical price |
+
+The hourly collector checks the rules after every stored scan and records an alert, at most one per
+rule, item and house per `watchlist.alert_cooldown_hours` (24 h). New alerts show as a red count on
+"Watchlist" in the menu. Watched items carry a ★ and an orange edge in the trading, phase and craft
+tables. Set `watchlist.notify_macos: true` in `config.yaml` to also get a macOS notification from the
+collector when new alerts come in.
+
+The web UI only listens on 127.0.0.1 and refuses form posts whose Origin or Referer is another site,
+so a web page open in the same browser cannot change your watchlist.
 
 ## Data and its limits
 

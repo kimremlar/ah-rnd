@@ -12,7 +12,7 @@ import sqlite3
 import time
 from dataclasses import dataclass
 
-from . import analysis, db
+from . import analysis, db, watch
 from .client import ApiError, UmbralClient
 from .config import Config
 
@@ -66,7 +66,18 @@ def collect(conn: sqlite3.Connection, client: UmbralClient, cfg: Config) -> list
         log.info("collect %s house=%s %s rows=%s ts=%s",
                  result.faction, result.house, result.status, result.rows, result.ts)
         results.append(result)
+    if any(r.status == "stored" for r in results):
+        _alerts(conn, cfg, houses)
     return results
+
+
+def _alerts(conn: sqlite3.Connection, cfg: Config, houses: dict[str, int]) -> None:
+    new = watch.record_alerts(conn, houses, cooldown=int(cfg.alert_cooldown_hours * 3600))
+    for a in new:
+        log.info("alert %s item=%s %s: %s", a["faction"], a["watch"].item_id, a["hit"].rule,
+                 watch.describe(a["hit"].rule, a["hit"].value, a["hit"].threshold))
+    if cfg.notify_macos:
+        watch.notify_macos(conn, new)
 
 
 def backfill_hourly(

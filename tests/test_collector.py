@@ -49,3 +49,14 @@ def test_one_failing_house_does_not_stop_the_other(conn):
     results = {r.faction: r for r in collector.collect(conn, client, CFG)}
     assert results["alliance"].status == "error"
     assert results["neutral"].status == "stored"
+
+
+def test_collect_raises_watchlist_alerts(conn):
+    from ah import watch
+    client = FakeClient({"alliance": [(NOW, [item_row(1, 500)])], "neutral": [(NOW, [item_row(1, 900)])]})
+    collector.ensure_houses(conn, client, CFG)
+    conn.execute("INSERT INTO items (item_id, name, updated_at) VALUES (1, 'Item 1', 0)")
+    watch.save(conn, 1, None, buy_below=600, sell_above=None, min_discount=None)
+    collector.collect(conn, client, CFG)
+    alerts = watch.recent_alerts(conn)
+    assert [(a["faction"], a["rule"]) for a in alerts] == [("alliance", "buy")]

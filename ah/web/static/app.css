@@ -64,3 +64,18 @@ details summary { cursor: pointer; }
 table.reagents { margin: 6px 0 4px 12px; font-size: 12px; }
 table.reagents td { border: 0; padding: 1px 8px 1px 0; }
 .filters label.check { flex-direction: row; align-items: center; gap: 6px; color: var(--fg); }
+.badge { display: inline-block; min-width: 18px; padding: 0 5px; border-radius: 9px; background: #dc2626; color: #fff;
+         font-size: 11px; font-weight: 700; text-align: center; line-height: 18px; }
+.tag { display: inline-block; padding: 0 6px; border-radius: 4px; font-size: 12px; font-weight: 600; }
+.tag-buy { background: color-mix(in srgb, var(--good) 20%, transparent); color: var(--good); }
+.tag-sell { background: color-mix(in srgb, var(--accent) 20%, transparent); color: var(--accent); }
+.tag-discount { background: color-mix(in srgb, var(--warn) 20%, transparent); color: var(--warn); }
+tr.alert-row td, tr.unseen td { background: color-mix(in srgb, var(--warn) 9%, transparent); }
+tr.watched td:first-child { box-shadow: inset 3px 0 0 var(--warn); }
+.star { color: var(--warn); }
+.ext { font-size: 11px; margin-left: 4px; }
+form.inline { display: inline; }
+ul.watches { margin: 4px 0 8px; padding-left: 18px; }
+button.btn { background: var(--card); color: var(--fg); cursor: pointer; font: inherit; font-size: 12px; }
+button.btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); padding: 5px 12px; }
+.filters input[type=text] { font: inherit; padding: 4px 6px; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); color: var(--fg); }

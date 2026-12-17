@@ -150,6 +150,34 @@ CREATE TABLE IF NOT EXISTS item_metrics (
     PRIMARY KEY (house_id, item_id)
 ) WITHOUT ROWID;
 
+-- Items you follow. faction NULL = every configured house. Prices in copper; NULL = rule off.
+CREATE TABLE IF NOT EXISTS watchlist (
+    id           INTEGER PRIMARY KEY,
+    item_id      INTEGER NOT NULL,
+    faction      TEXT,
+    buy_below    INTEGER,           -- alert when the lowest buyout is at or under this
+    sell_above   INTEGER,           -- alert when the lowest buyout is at or over this
+    min_discount REAL,              -- alert when the market value is this far under typical (0.2 = 20 %)
+    note         TEXT,
+    created_at   INTEGER NOT NULL,
+    UNIQUE (item_id, faction)
+);
+
+-- Alerts raised by the collector (ah/watch.py). One per rule, item and house per cooldown.
+CREATE TABLE IF NOT EXISTS alerts (
+    id         INTEGER PRIMARY KEY,
+    watch_id   INTEGER NOT NULL REFERENCES watchlist(id) ON DELETE CASCADE,
+    house_id   INTEGER NOT NULL,
+    item_id    INTEGER NOT NULL,
+    rule       TEXT NOT NULL,      -- buy | sell | discount
+    value      REAL,
+    threshold  REAL,
+    scan_ts    INTEGER NOT NULL,
+    created_at INTEGER NOT NULL,
+    seen       INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS idx_alerts_key ON alerts(watch_id, house_id, rule, created_at);
+
 CREATE INDEX IF NOT EXISTS idx_recipes_product ON recipes(product);
 CREATE INDEX IF NOT EXISTS idx_reagents_item ON recipe_reagents(item_id);
 CREATE INDEX IF NOT EXISTS idx_hourly_ts ON prices_hourly(house_id, ts);

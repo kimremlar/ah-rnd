@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}Watchlist · AH R&amp;D{% endblock %}
+{% block content %}
+<h1>Watchlist</h1>
+<p class="lead">
+  Items du følger. Legg til eller endre et item fra item-siden (knappen «Graf» i tabellene).
+  Innsamleren sjekker reglene etter hvert scan og lagrer et varsel når en regel slår til
+  (høyst ett per regel, item og hus per {{ cfg.alert_cooldown_hours|num(0) }} timer).
+  Fulgte items er uthevet med ★ i alle tabellene.
+</p>
+
+<h2>Fulgte items</h2>
+{% if rows %}
+<table class="grid compact">
+  <thead><tr><th>Item</th><th>Hus</th><th class="r">Laveste</th><th class="r">Marked</th><th class="r">Typisk</th>
+    <th class="r">Rabatt</th><th class="r">Kjøp under</th><th class="r">Selg over</th><th class="r">Min. rabatt</th>
+    <th>Status nå</th><th>Notat</th><th></th></tr></thead>
+  <tbody>
+  {% for r in rows %}{% set w = r.watch %}{% set m = r.m %}{% set n = names.get(w.item_id, ('#' ~ w.item_id, None)) %}
+    <tr class="{{ 'alert-row' if r.hits }}">
+      <td><a class="{{ quality_class.get(n[1], '') }}" href="/item/{{ w.item_id }}">{{ n[0] }}</a>
+          <a class="ext" href="{{ item_url.format(id=w.item_id) }}" target="_blank" rel="noopener" title="Umbral Market">↗</a></td>
+      <td>{{ faction_label[r.faction] }}{% if not w.faction %} <small class="meta">(alle)</small>{% endif %}</td>
+      <td class="r">{{ m.minp|gold if m else '–' }}</td>
+      <td class="r">{{ m.mkt|gold if m else '–' }}</td>
+      <td class="r">{{ m.typical_price|gold if m else '–' }}</td>
+      <td class="r">{{ m.discount_mkt|pct if m else '–' }}</td>
+      <td class="r">{{ w.buy_below|gold if w.buy_below is not none else '–' }}</td>
+      <td class="r">{{ w.sell_above|gold if w.sell_above is not none else '–' }}</td>
+      <td class="r">{{ w.min_discount|pct if w.min_discount is not none else '–' }}</td>
+      <td>{% if not m %}<span class="meta">ikke på auksjon</span>
+          {% else %}{% for h in r.hits %}<span class="tag tag-{{ h.rule }}">{{ rule_label[h.rule] }}</span> {% else %}<span class="meta">–</span>{% endfor %}{% endif %}</td>
+      <td class="note">{{ w.note }}</td>
+      <td>{% if loop.first or loop.previtem.watch.id != w.id %}
+        <form method="post" action="/watchlist/{{ w.id }}/delete"><button class="btn" type="submit">Fjern</button></form>
+      {% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="empty">Ingen items ennå. Åpne et item (f.eks. via «Graf» på Trading) og legg det til der.</p>
+{% endif %}
+
+<h2>Varsler {% if unseen_alerts %}<span class="badge">{{ unseen_alerts }} nye</span>{% endif %}</h2>
+{% if alerts %}
+{% if unseen_alerts %}<form method="post" action="/alerts/seen"><button class="btn" type="submit">Merk alle som sett</button></form>{% endif %}
+<table class="grid compact">
+  <thead><tr><th>Tid</th><th>Item</th><th>Hus</th><th>Regel</th><th>Detalj</th></tr></thead>
+  <tbody>
+  {% for a in alerts %}
+    <tr class="{{ 'unseen' if not a.seen }}">
+      <td><time data-ts="{{ a.created_at }}"></time></td>
+      <td><a class="{{ quality_class.get(a.quality, '') }}" href="/item/{{ a.item_id }}">{{ a.name }}</a></td>
+      <td>{{ faction_label[a.faction] }}</td>
+      <td><span class="tag tag-{{ a.rule }}">{{ rule_label[a.rule] }}</span></td>
+      <td>{{ describe(a.rule, a.value, a.threshold) }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="empty">Ingen varsler ennå.</p>
+{% endif %}
+<script>
+  document.querySelectorAll("time[data-ts]").forEach(t => {
+    t.textContent = new Date(+t.dataset.ts * 1000).toLocaleString("no-NO", {dateStyle: "short", timeStyle: "short"});
+  });
+</script>
+{% endblock %}
