@@ -99,7 +99,8 @@ On macOS cron does not catch up after sleep; launchd does.
 | `chg_24h`, `chg_7d` | Market value now against 24 h / 7 days ago |
 | `tsm_sold_per_day`, `sale_rate` | TSM's sales figures, passed on by Umbral. The main demand signal |
 | `est_sold_per_day` | **Our estimate**, from falls in listed quantity between scans at most 2 h apart, minus 30 % assumed to be cancellations and expiries. Shown only after 6 h of consecutive scans. A cross-check and fallback, not a sales count |
-| `liquidity` | 0..1: grows with sales per day (log scale, full at 20/day), damped when the listed stock covers more than 3 days of sales |
+| `sold_per_day`, `sold_source` | The sales figure the app uses: **our own estimate** (`egen`) once it rests on 48 h of consecutive hourly scans, otherwise TSM's (`tsm`). TSM's figure is an average per house across the region, so it overstates a thin house: on 2026-12-17 our estimate for Blackwater was 40–50 % of TSM's, and for Alliance 2–4 times it |
+| `liquidity` | 0..1 from `sold_per_day`: grows with sales per day (log scale, full at 20/day), damped when the listed stock covers more than 3 days of sales |
 
 ## Trading screen
 
@@ -125,9 +126,9 @@ discount against a 7-day median is no bargain in a market that falls every day. 
 have defaults under `trading:` in `config.yaml` and can be changed per view in the UI.
 
 Known limits:
-- TSM's sales figures are region-wide averages per house, not per house. For the thin Blackwater
-  market they probably overstate how fast an item sells there. Our own estimate
-  (`est_sold_per_day`) becomes the better guide for Blackwater once a few days of hourly scans exist.
+- Until an item has 48 h of hourly scans, its sales figure is TSM's region average, which overstates
+  the thin Blackwater market. The "Solgt/d" column marks the source (`e` own estimate, `t` TSM). The
+  hourly collector gives every listed item its own estimate after two days.
 - On 2026-12-17 the market index stood at 0.50 on Alliance and 0.16 on Blackwater, and more than
   a third of all items were falling over 3 % a day. The whole economy is
   deflating, as is usual early in a new game, which matters for holding stock (step 5).

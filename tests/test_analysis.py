@@ -46,3 +46,16 @@ def test_items_without_history_get_no_discount(conn):
     analysis.compute_house(conn, 111, AnalysisSettings(), now=TODAY + H)
     row = conn.execute("SELECT * FROM item_metrics WHERE item_id=5").fetchone()
     assert row["typical_price"] is None and row["discount"] is None
+
+
+def test_liquidity_switches_to_our_estimate_after_48_hours(conn):
+    backfill_days(conn, 1, [1000] * 7)
+    # 50 hourly scans, 2 units gone each hour -> 48 units/day; TSM claims 500/day
+    for hour in range(50):
+        db.store_live_snapshot(conn, 111, TODAY - 49 * H + hour * H, TODAY,
+                               [item_row(1, 900, 1000 - 2 * hour, sold_per_day=500)], now=TODAY)
+    analysis.compute_house(conn, 111, AnalysisSettings(turnover_noise_share=0), now=TODAY)
+    row = conn.execute("SELECT * FROM item_metrics WHERE item_id=1").fetchone()
+    assert row["sold_source"] == "egen"
+    assert row["sold_per_day"] == pytest.approx(48)
+    assert row["tsm_sold_per_day"] == 500

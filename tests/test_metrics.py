@@ -173,3 +173,19 @@ def test_trend_ignores_today_and_needs_four_days():
     series = daily([100] * 7) + [(10 * m.DAY, 1)]  # today's row: ignored
     assert m.trend(series, 10 * m.DAY) == pytest.approx(0)
     assert m.trend(daily([100, 90, 80]), 10 * m.DAY) is None
+
+
+# --- which sales figure ---------------------------------------------------------------
+
+
+def test_own_estimate_wins_once_it_covers_enough_hours():
+    assert m.choose_sold_per_day(100.0, 40.0, own_hours=48, min_hours=48) == (40.0, "egen")
+
+
+def test_tsm_is_used_while_our_estimate_is_young():
+    assert m.choose_sold_per_day(100.0, 40.0, own_hours=10, min_hours=48) == (100.0, "tsm")
+
+
+def test_a_young_estimate_beats_nothing():
+    assert m.choose_sold_per_day(None, 40.0, own_hours=10) == (40.0, "egen")
+    assert m.choose_sold_per_day(None, None, own_hours=0) == (None, None)

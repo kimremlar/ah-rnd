@@ -134,7 +134,7 @@ def cmd_top(args: argparse.Namespace) -> int:
     ).fetchall()
     print(f"{'item':32} {'now':>11} {'typical':>11} {'mkt':>11} {'disc':>5} {'dmkt':>5} {'cv14':>5} {'sold/d':>7} {'liq':>4}")
     for r in rows:
-        sold = r["tsm_sold_per_day"] if r["tsm_sold_per_day"] is not None else r["est_sold_per_day"]
+        sold = r["sold_per_day"]
         print(f"{r['name'][:32]:32} {_gold(r['minp']):>11} {_gold(r['typical_price']):>11} "
               f"{_gold(r['mkt']):>11} {_pct(-r['discount']):>5} {_pct(-r['discount_mkt']):>5} {'-' if r['cv_14d'] is None else f"{r['cv_14d']:.2f}":>5} {(sold or 0):7.1f} {r['liquidity']:4.2f}")
     print("Data by Umbral Market - https://umbralmarket.com/forever")

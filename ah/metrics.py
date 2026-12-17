@@ -123,6 +123,25 @@ def turnover_estimate(
     return TurnoverEstimate(units_gone=gone, hours_covered=covered, per_day=per_day)
 
 
+def choose_sold_per_day(
+    tsm: float | None, own: float | None, own_hours: float, min_hours: float = 48.0
+) -> tuple[float | None, str | None]:
+    """Which sales figure to trust for one item in one house: (value, "egen" | "tsm" | None).
+
+    TSM's sold_per_day is an average per auction house across the region, so it overstates a
+    thin house (Blackwater) and understates a busy one. Our own estimate is house-specific but
+    noisy until it rests on enough consecutive hourly scans. So: our own estimate once it covers
+    `min_hours`, otherwise TSM, otherwise whatever we have.
+    """
+    if own is not None and own_hours >= min_hours:
+        return own, "egen"
+    if tsm is not None:
+        return tsm, "tsm"
+    if own is not None:
+        return own, "egen"
+    return None, None
+
+
 # --- money ----------------------------------------------------------------------------
 
 

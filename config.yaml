@@ -23,6 +23,7 @@ analysis:
   turnover_max_gap_hours: 2   # ignore quantity drops across longer gaps between scans
   turnover_min_hours: 6       # hours of consecutive scans needed before a per-day estimate is shown
   liquidity_full_at: 20       # units sold per day that count as fully liquid
+  own_estimate_min_hours: 48  # use our own turnover estimate instead of TSM once it covers this many hours
 
 # Defaults of the trading screen (each can be changed in the UI for one view).
 trading:

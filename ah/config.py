@@ -23,6 +23,7 @@ class AnalysisSettings:
     turnover_max_gap_hours: float = 2.0
     turnover_min_hours: float = 6.0
     liquidity_full_at: float = 20.0
+    own_estimate_min_hours: float = 48.0
 
 
 @dataclass(frozen=True)

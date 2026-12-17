@@ -20,7 +20,7 @@
       <th class="r">Margin</th>
       <th class="r" title="Enheter du realistisk kan selge i holdetiden">Enheter</th>
       <th class="r">Forv. gevinst</th>
-      <th class="r" title="Solgt per dag (TSM, ellers vårt anslag)">Solgt/d</th>
+      <th class="r" title="Solgt per dag. e = vårt anslag for dette huset (fra 48 t med timedata), t = TSM">Solgt/d</th>
       <th class="r">Likv.</th>
       <th class="r" title="Volatilitet, 14 dager">Vol.</th>
       <th class="r" title="Prisendring per dag, siste 7 dager">Trend/d</th>
@@ -40,7 +40,7 @@
       <td class="r">{{ c.margin|pct }}</td>
       <td class="r">{{ c.units|num(0) }}</td>
       <td class="r">{{ c.expected_gain|gold }}</td>
-      <td class="r">{{ c.sold_per_day|num }}</td>
+      <td class="r">{{ c.sold_per_day|num }} {% if c.sold_source == 'egen' %}<span class="src" title="Vårt eget anslag for dette huset">e</span>{% elif c.sold_source == 'tsm' %}<span class="src" title="TSM, snitt per hus i regionen">t</span>{% endif %}</td>
       <td class="r">{{ c.liquidity|num(2) }}</td>
       <td class="r {{ 'warn' if c.cv_14d and c.cv_14d > 0.5 }}">{{ c.cv_14d|num(2) }}</td>
       <td class="r {{ 'warn' if c.trend is not none and c.trend < -0.015 }}">{{ c.trend|pct(true) }}</td>

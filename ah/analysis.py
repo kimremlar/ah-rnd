@@ -67,7 +67,8 @@ def item_measures(
         max_gap_hours=s.turnover_max_gap_hours, min_hours=s.turnover_min_hours,
     )
     tsm_spd = tsm["sold_per_day"] if tsm else None
-    sold_per_day = tsm_spd if tsm_spd is not None else turnover.per_day
+    sold_per_day, sold_source = m.choose_sold_per_day(
+        tsm_spd, turnover.per_day, turnover.hours_covered, s.own_estimate_min_hours)
     minp = now_row["minp"]
     return {
         "minp": minp, "mkt": now_row["mkt"], "med": now_row["med"], "qty": now_row["qty"], "n": now_row["n"],
@@ -84,13 +85,16 @@ def item_measures(
         "est_hours": turnover.hours_covered,
         "tsm_sold_per_day": tsm_spd,
         "sale_rate": tsm["sale_rate"] if tsm else None,
+        "sold_per_day": sold_per_day,
+        "sold_source": sold_source,
         "liquidity": m.liquidity_factor(sold_per_day, now_row["qty"], s.liquidity_full_at),
     }
 
 
 COLUMNS = (
     "minp", "mkt", "med", "qty", "n", "ma_24h", "ma_7d", "typical_price", "discount", "discount_mkt", "cv_14d",
-    "chg_24h", "chg_7d", "trend", "est_sold_per_day", "est_hours", "tsm_sold_per_day", "sale_rate", "liquidity",
+    "chg_24h", "chg_7d", "trend", "est_sold_per_day", "est_hours", "tsm_sold_per_day", "sale_rate",
+    "sold_per_day", "sold_source", "liquidity",
 )
 
 

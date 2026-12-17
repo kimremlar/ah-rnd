@@ -258,7 +258,7 @@ def candidates(
     named = set(phase.item_ids)
     med30 = _median_30d(conn, house, ids, now)
     q = (
-        "SELECT m.*, i.name, i.quality, COALESCE(m.tsm_sold_per_day, m.est_sold_per_day) AS sold_per_day "
+        "SELECT m.*, i.name, i.quality "
         f"FROM item_metrics m JOIN items i USING (item_id) WHERE m.house_id=? AND m.item_id IN ({','.join('?' * len(ids))})"
     )
     out = []
@@ -271,7 +271,7 @@ def candidates(
             "mkt": r["mkt"], "median_30d": m30, "vs_30d": (r["mkt"] / m30 - 1) if m30 and r["mkt"] else None,
             "trend": r["trend"],
             "excess_trend": None if r["trend"] is None or market_rate is None else r["trend"] - market_rate,
-            "qty": r["qty"], "sold_per_day": r["sold_per_day"], "liquidity": r["liquidity"], "cv_14d": r["cv_14d"],
+            "qty": r["qty"], "sold_per_day": r["sold_per_day"], "sold_source": r["sold_source"], "liquidity": r["liquidity"], "cv_14d": r["cv_14d"],
         })
     return sorted(out, key=lambda c: (not c["named"], c["vs_30d"] if c["vs_30d"] is not None else 9))
 

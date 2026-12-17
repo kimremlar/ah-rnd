@@ -39,6 +39,7 @@ class Candidate:
     expected_gain: float
     score: float
     sold_per_day: float | None
+    sold_source: str | None
     liquidity: float
     cv_14d: float | None
     trend: float | None
@@ -105,8 +106,7 @@ def _units(buy: Side, sell: Side, s: TradingSettings) -> float:
 # --- reading from the database ------------------------------------------------------------
 
 _QUERY = """
-SELECT m.*, i.name, i.quality,
-       COALESCE(m.tsm_sold_per_day, m.est_sold_per_day) AS sold_per_day
+SELECT m.*, i.name, i.quality
 FROM item_metrics m JOIN items i USING (item_id)
 WHERE m.house_id = ?
 """
@@ -121,7 +121,7 @@ def _candidate(buy_row: sqlite3.Row, sell_row: sqlite3.Row, numbers: dict) -> Ca
     return Candidate(
         item_id=buy_row["item_id"], name=buy_row["name"], quality=buy_row["quality"],
         buy_house=buy_row["house_id"], sell_house=sell_row["house_id"],
-        sold_per_day=sell_row["sold_per_day"], liquidity=sell_row["liquidity"] or 0.0,
+        sold_per_day=sell_row["sold_per_day"], sold_source=sell_row["sold_source"], liquidity=sell_row["liquidity"] or 0.0,
         cv_14d=sell_row["cv_14d"], trend=sell_row["trend"], qty=buy_row["qty"], **numbers,
     )
 

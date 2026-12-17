@@ -15,7 +15,7 @@
         <th class="r">Rabatt</th><th class="r">Snitt 24t</th><th class="r">Snitt 7d</th>
         <th class="r">Endr. 24t</th><th class="r">Endr. 7d</th><th class="r">Trend/d</th><th class="r">Vol. 14d</th>
         <th class="r">Antall</th><th class="r">Solgt/d (TSM)</th><th class="r">Solgt/d (anslag)</th>
-        <th class="r">Likv.</th></tr>
+        <th class="r" title="Tallet likviditeten bygger på">Brukt</th><th class="r">Likv.</th></tr>
   </thead>
   <tbody>
   {% for f, m in metrics.items() %}
@@ -29,10 +29,11 @@
       <td class="r">{{ m.cv_14d|num(2) }}</td><td class="r">{{ m.qty }}</td>
       <td class="r">{{ m.tsm_sold_per_day|num }}</td>
       <td class="r" title="{{ m.est_hours|num(0) }} timer med scans">{{ m.est_sold_per_day|num }}</td>
+      <td class="r">{{ m.sold_source or '–' }}</td>
       <td class="r">{{ m.liquidity|num(2) }}</td>
     </tr>
     {% else %}
-    <tr><td>{{ faction_label[f] }}</td><td colspan="14" class="empty">Ikke på auksjon nå</td></tr>
+    <tr><td>{{ faction_label[f] }}</td><td colspan="15" class="empty">Ikke på auksjon nå</td></tr>
     {% endif %}
   {% endfor %}
   </tbody>

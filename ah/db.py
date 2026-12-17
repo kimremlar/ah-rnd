@@ -16,7 +16,7 @@ import time
 from pathlib import Path
 from typing import Any, Iterable
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS houses (
@@ -144,6 +144,8 @@ CREATE TABLE IF NOT EXISTS item_metrics (
     est_hours        REAL,              -- hours of scans behind that estimate
     tsm_sold_per_day REAL,              -- TSM region figure via Umbral
     sale_rate        REAL,              -- TSM: share of auctions that sell
+    sold_per_day     REAL,              -- the figure used: ours or TSM's (metrics.choose_sold_per_day)
+    sold_source      TEXT,              -- egen | tsm
     liquidity        REAL,              -- 0..1, metrics.liquidity_factor
     PRIMARY KEY (house_id, item_id)
 ) WITHOUT ROWID;
@@ -164,6 +166,9 @@ def connect(path: Path | str) -> sqlite3.Connection:
     conn.execute("PRAGMA journal_mode=WAL")
     conn.execute("PRAGMA foreign_keys=ON")
     conn.execute("PRAGMA synchronous=NORMAL")
+    if conn.execute("PRAGMA user_version").fetchone()[0] < SCHEMA_VERSION:
+        # item_metrics is derived and rebuilt after every collect, so a new layout just drops it.
+        conn.execute("DROP TABLE IF EXISTS item_metrics")
     conn.executescript(SCHEMA)
     conn.execute(f"PRAGMA user_version={SCHEMA_VERSION}")
     return conn

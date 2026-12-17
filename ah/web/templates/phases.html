@@ -93,7 +93,7 @@
       <td class="r {{ 'good' if c.vs_30d is not none and c.vs_30d < -0.2 }}">{{ c.vs_30d|pct(true) }}</td>
       <td class="r">{{ '–' if c.trend is none else '%+.1f %%'|format(c.trend * 100) }}</td>
       <td class="r {{ 'good' if c.excess_trend is not none and c.excess_trend > 0 else 'bad' if c.excess_trend is not none }}">{{ '–' if c.excess_trend is none else '%+.1f %%'|format(c.excess_trend * 100) }}</td>
-      <td class="r">{{ c.qty }}</td><td class="r">{{ c.sold_per_day|num }}</td>
+      <td class="r">{{ c.qty }}</td><td class="r">{{ c.sold_per_day|num }} {% if c.sold_source == 'egen' %}<span class="src" title="Vårt eget anslag for dette huset">e</span>{% elif c.sold_source == 'tsm' %}<span class="src" title="TSM, snitt per hus i regionen">t</span>{% endif %}</td>
       <td class="r">{{ c.liquidity|num(2) }}</td><td class="r">{{ c.cv_14d|num(2) }}</td>
       <td><a class="btn" href="/item/{{ c.item_id }}">Graf</a></td>
     </tr>
