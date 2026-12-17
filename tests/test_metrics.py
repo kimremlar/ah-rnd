@@ -149,3 +149,27 @@ def test_liquidity_grows_with_sales_and_caps_at_one():
 
 def test_liquidity_is_damped_by_a_large_stock():
     assert m.liquidity_factor(10, 20) > m.liquidity_factor(10, 500)
+
+
+# --- trend ----------------------------------------------------------------------------
+
+
+def daily(values, today=10 * m.DAY):
+    """values[-1] is yesterday."""
+    return [(today - (len(values) - i) * m.DAY, v) for i, v in enumerate(values)]
+
+
+def test_trend_of_a_steady_fall_per_day():
+    # 5 % lower every day
+    prices = [100 * 0.95 ** i for i in range(7)]
+    assert m.trend(daily(prices), 10 * m.DAY) == pytest.approx(-0.05)
+
+
+def test_trend_of_a_flat_market_is_zero():
+    assert m.trend(daily([50] * 7), 10 * m.DAY) == pytest.approx(0)
+
+
+def test_trend_ignores_today_and_needs_four_days():
+    series = daily([100] * 7) + [(10 * m.DAY, 1)]  # today's row: ignored
+    assert m.trend(series, 10 * m.DAY) == pytest.approx(0)
+    assert m.trend(daily([100, 90, 80]), 10 * m.DAY) is None

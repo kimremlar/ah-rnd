@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Trading · AH R&amp;D{% endblock %}
+{% block content %}
+<h1>Trading</h1>
+<p class="lead">
+  Items der markedsverdien (snitt av de billigste 15 % av enhetene) ligger klart under typisk pris
+  (median av de siste 7 dagene). Fortjenesten er per enhet, etter AH-kutt og forventet tapt depositum.
+  Sortert på <b>score</b> = fortjeneste × enheter du kan selge i perioden × likviditet.
+</p>
+
+<form id="filters" class="filters"
+      hx-get="/trading/rows" hx-target="#rows" hx-trigger="change"
+      hx-push-url="/trading" hx-include="this">
+  <fieldset class="mode">
+    <label><input type="radio" name="mode" value="flip" {{ 'checked' if mode == 'flip' }}> Flip i samme hus</label>
+    <label><input type="radio" name="mode" value="cross" {{ 'checked' if mode == 'cross' }}> Mellom hus</label>
+  </fieldset>
+  <label>Kjøp i
+    <select name="buy">
+      {% for f in houses %}<option value="{{ f }}" {{ 'selected' if f == buy }}>{{ faction_label[f] }}</option>{% endfor %}
+    </select>
+  </label>
+  <label>Selg i
+    {% include "_sell_select.html" %}
+  </label>
+  <label>Min. rabatt
+    <input type="number" name="min_discount" step="0.05" min="0" max="1" value="{{ settings.min_discount }}">
+  </label>
+  <label>Min. fortjeneste (g/enhet)
+    <input type="number" name="min_profit_gold" step="0.5" min="0" value="{{ settings.min_profit_gold }}">
+  </label>
+  <label>Min. likviditet
+    <input type="number" name="min_liquidity" step="0.05" min="0" max="1" value="{{ settings.min_liquidity }}">
+  </label>
+  <label>Min. typisk pris (g)
+    <input type="number" name="min_typical_gold" step="1" min="0" value="{{ settings.min_typical_gold }}">
+  </label>
+  <label>Maks. volatilitet
+    <input type="number" name="max_cv" step="0.1" min="0" value="{{ settings.max_cv }}">
+  </label>
+  <label title="Prisendring per dag, siste 7 dager. -0,03 = utelat items som faller mer enn 3 % om dagen">Min. trend/dag
+    <input type="number" name="min_trend" step="0.01" min="-1" max="1" value="{{ settings.min_trend }}">
+  </label>
+  <label>Holdetid (dager)
+    <input type="number" name="hold_days" step="0.5" min="0.5" value="{{ settings.hold_days }}">
+  </label>
+</form>
+
+<div id="rows">
+  {% include "_trading_rows.html" %}
+</div>
+{% endblock %}

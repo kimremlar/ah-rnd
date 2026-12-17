@@ -23,3 +23,16 @@ analysis:
   turnover_max_gap_hours: 2   # ignore quantity drops across longer gaps between scans
   turnover_min_hours: 6       # hours of consecutive scans needed before a per-day estimate is shown
   liquidity_full_at: 20       # units sold per day that count as fully liquid
+
+# Defaults of the trading screen (each can be changed in the UI for one view).
+trading:
+  min_discount: 0.15          # market value at least 15 % under the typical price
+  min_profit_gold: 0.5        # per unit, after AH cut and expected deposit loss
+  min_liquidity: 0.2          # 0..1, see README "Derived measures"
+  min_typical_gold: 1.0       # skip items typically worth less
+  max_cv: 1.0                 # skip items whose price swings too much for "typical" to mean anything
+  min_trend: -0.03            # skip items falling more than 3 % a day over the last 7 days (falling market)
+  sell_undercut: 0.01         # relist 1 % under the typical price
+  hold_days: 2                # how long you are willing to wait for the resale
+  default_sell_probability: 0.5   # when TSM has no sale rate for an item
+  buyable_share: 0.15         # share of listed units assumed to be near the market value

@@ -63,6 +63,25 @@ def pct_change(old: float | None, new: float | None) -> float | None:
     return (new - old) / old
 
 
+def trend(daily: Series, today: int, days: int = 7) -> float | None:
+    """Price direction as a change per day: -0.05 = falling about 5 % a day.
+
+    A least-squares line through log(price) of the last `days` full days (today is still filling
+    and is left out); the slope b becomes exp(b) - 1. A clearly negative trend means the 7-day
+    "typical" price lags a falling market, so a discount against it is not a bargain.
+    Needs at least 4 days.
+    """
+    points = [((d - today) / DAY, math.log(v)) for d, v in daily if today - days * DAY <= d < today and v and v > 0]
+    if len(points) < 4:
+        return None
+    n = len(points)
+    mx = sum(x for x, _ in points) / n
+    my = sum(y for _, y in points) / n
+    sxx = sum((x - mx) ** 2 for x, _ in points)
+    slope = sum((x - mx) * (y - my) for x, y in points) / sxx
+    return math.exp(slope) - 1
+
+
 # --- turnover estimate ----------------------------------------------------------------
 
 

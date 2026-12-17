@@ -139,6 +139,7 @@ CREATE TABLE IF NOT EXISTS item_metrics (
     cv_14d           REAL,              -- coefficient of variation of daily market value, 14 days
     chg_24h          REAL,              -- market value vs. 24 h ago (fraction)
     chg_7d           REAL,              -- market value vs. 7 days ago (fraction)
+    trend            REAL,              -- change per day, log-linear fit over 7 full days (metrics.trend)
     est_sold_per_day REAL,              -- OUR estimate from quantity drops (see metrics.turnover_estimate)
     est_hours        REAL,              -- hours of scans behind that estimate
     tsm_sold_per_day REAL,              -- TSM region figure via Umbral

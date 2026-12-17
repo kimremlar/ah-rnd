@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}{{ item.name }} · AH R&amp;D{% endblock %}
+{% block head %}
+<script src="https://cdn.jsdelivr.net/npm/uplot@1.6.31/dist/uPlot.iife.min.js" defer></script>
+<script src="/static/chart.js" defer></script>
+{% endblock %}
+{% block content %}
+<p><a href="javascript:history.back()">← Tilbake</a></p>
+<h1><a class="{{ quality_class.get(item.quality, '') }}" href="{{ item_url.format(id=item.item_id) }}"
+       target="_blank" rel="noopener">{{ item.name }}</a> <small>#{{ item.item_id }}</small></h1>
+
+<table class="grid compact">
+  <thead>
+    <tr><th>Hus</th><th class="r">Laveste</th><th class="r">Marked</th><th class="r">Typisk (7d)</th>
+        <th class="r">Rabatt</th><th class="r">Snitt 24t</th><th class="r">Snitt 7d</th>
+        <th class="r">Endr. 24t</th><th class="r">Endr. 7d</th><th class="r">Trend/d</th><th class="r">Vol. 14d</th>
+        <th class="r">Antall</th><th class="r">Solgt/d (TSM)</th><th class="r">Solgt/d (anslag)</th>
+        <th class="r">Likv.</th></tr>
+  </thead>
+  <tbody>
+  {% for f, m in metrics.items() %}
+    {% if m %}
+    <tr>
+      <td>{{ faction_label[f] }}</td>
+      <td class="r">{{ m.minp|gold }}</td><td class="r">{{ m.mkt|gold }}</td>
+      <td class="r">{{ m.typical_price|gold }}</td><td class="r">{{ m.discount_mkt|pct }}</td>
+      <td class="r">{{ m.ma_24h|gold }}</td><td class="r">{{ m.ma_7d|gold }}</td>
+      <td class="r">{{ m.chg_24h|pct(true) }}</td><td class="r">{{ m.chg_7d|pct(true) }}</td><td class="r">{{ m.trend|pct(true) }}</td>
+      <td class="r">{{ m.cv_14d|num(2) }}</td><td class="r">{{ m.qty }}</td>
+      <td class="r">{{ m.tsm_sold_per_day|num }}</td>
+      <td class="r" title="{{ m.est_hours|num(0) }} timer med scans">{{ m.est_sold_per_day|num }}</td>
+      <td class="r">{{ m.liquidity|num(2) }}</td>
+    </tr>
+    {% else %}
+    <tr><td>{{ faction_label[f] }}</td><td colspan="14" class="empty">Ikke på auksjon nå</td></tr>
+    {% endif %}
+  {% endfor %}
+  </tbody>
+</table>
+
+<h2>Markedsverdi per dag</h2>
+<div class="chart" id="daily" data-item="{{ item.item_id }}"></div>
+<h2>Per time (siste 30 dager vi har samlet)</h2>
+<div class="chart" id="hourly"></div>
+<p class="meta">Heltrukket: markedsverdi. Stiplet: laveste buyout. Grått felt: antall enheter på auksjon (høyre akse).</p>
+{% endblock %}

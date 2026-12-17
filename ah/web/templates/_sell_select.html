@@ -1,0 +1,4 @@
+<select name="sell" id="sell-select" {{ 'disabled' if mode == 'flip' }}{% if oob %} hx-swap-oob="true"{% endif %}
+        title="{{ 'Brukes bare i «Mellom hus»' if mode == 'flip' }}">
+  {% for f in houses %}<option value="{{ f }}" {{ 'selected' if f == sell }}>{{ faction_label[f] }}</option>{% endfor %}
+</select>

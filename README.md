@@ -16,8 +16,8 @@ republished as a price feed. This app runs locally and keeps the data local.
 | 1 | API client + collector | done |
 | 2 | Storage (SQLite) | done |
 | 3 | Calculations (median, volatility, moving averages, turnover, profit after cut) | done |
-| 4 | Trading screen (incl. cross-house gaps) | next |
-| 5 | Phase screen + phase calendar | |
+| 4 | Trading screen (incl. cross-house gaps) | done |
+| 5 | Phase screen + phase calendar | next |
 | 6 | Craft analysis | |
 | 7 | Watchlist + highlights | |
 
@@ -78,6 +78,7 @@ On macOS cron does not catch up after sleep; launchd does.
 | `ah backfill` | Reloads Umbral's daily history (up to 90 days) and the recipe list |
 | `ah status` | What is stored, and when the last scan was |
 | `ah houses` | Realm types and house ids, to pick `set` and `factions` |
+| `ah serve` | Starts the web UI on http://127.0.0.1:8050 |
 | `ah metrics` | Recomputes the derived measures (also done after every stored scan) |
 | `ah top [--faction neutral] [--min-gold 1]` | Quick terminal list of liquid items furthest under their typical price |
 
@@ -93,12 +94,43 @@ On macOS cron does not catch up after sleep; launchd does.
 | `discount_mkt` | `1 - mkt / typical_price`, where `mkt` is the average of the cheapest 15 % of units: harder for a single listing to fake, so screens sort on it |
 | `ma_24h`, `ma_7d` | Mean market value over the last 24 h of scans / the last 7 full days |
 | `cv_14d` | Volatility: standard deviation / mean of the daily market value over 14 days (0.10 = swings of about 10 %) |
+| `trend` | Change per day: a straight line through log(market value) of the last 7 full days. -0.05 = falling about 5 % a day |
 | `chg_24h`, `chg_7d` | Market value now against 24 h / 7 days ago |
 | `tsm_sold_per_day`, `sale_rate` | TSM's sales figures, passed on by Umbral. The main demand signal |
 | `est_sold_per_day` | **Our estimate**, from falls in listed quantity between scans at most 2 h apart, minus 30 % assumed to be cancellations and expiries. Shown only after 6 h of consecutive scans. A cross-check and fallback, not a sales count |
 | `liquidity` | 0..1: grows with sales per day (log scale, full at 20/day), damped when the listed stock covers more than 3 days of sales |
 
-Profit per unit (used from step 4 on):
+## Trading screen
+
+`ah serve`, then http://127.0.0.1:8050/trading. Two modes:
+
+- **Flip i samme hus**: buy under the typical price, relist in the same house.
+- **Mellom hus**: buy in one house, relist in the other at *its* typical price and cut. Blackwater
+  takes 15 %, so a gap has to be wide to pay.
+
+For each item (`ah/trading.py`):
+
+| | |
+|---|---|
+| Buy | market value now (`mkt`), i.e. a handful of the cheapest units, not one stray listing |
+| Sell | typical price in the selling house, minus `sell_undercut` |
+| Profit per unit | after the AH cut and the expected loss of deposits on listings that expire |
+| Units | the smaller of the cheap units on offer (`buyable_share` of listed) and sales per day x `hold_days` |
+| Score | profit per unit x units x liquidity. A likely 5 g beats an unlikely 50 g |
+
+Items are left out when the discount, profit, liquidity or typical price is under its threshold,
+when the price swings more than `max_cv`, or when it **falls faster than `min_trend` per day**. A
+discount against a 7-day median is no bargain in a market that falls every day. All thresholds
+have defaults under `trading:` in `config.yaml` and can be changed per view in the UI.
+
+Known limits:
+- TSM's sales figures are region-wide averages per house, not per house. For the thin Blackwater
+  market they probably overstate how fast an item sells there. Our own estimate
+  (`est_sold_per_day`) becomes the better guide for Blackwater once a few days of hourly scans exist.
+- On 2026-12-17 more than a third of all items were falling over 3 % a day. The whole economy is
+  deflating, as is usual early in a new game, which matters for holding stock (step 5).
+
+Profit per unit:
 `sell × (1 − ah_cut) − buy − deposit × (1 − p_sell)`. The deposit is refunded when an item sells,
 so only the expected share of expiring listings costs it. `deposit_pct` in `config.yaml` is a guess,
 because the game bases the deposit on the vendor price, which the API does not give.

@@ -118,6 +118,16 @@ def cmd_top(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_serve(args: argparse.Namespace) -> int:
+    import uvicorn
+
+    from .web.app import create_app
+
+    print(f"AH R&D on http://{args.host}:{args.port}")
+    uvicorn.run(create_app(), host=args.host, port=args.port, log_level="warning")
+    return 0
+
+
 def cmd_houses(args: argparse.Namespace) -> int:
     cfg = load_config()
     with UmbralClient(cfg.user_agent, cfg.region) as client:
@@ -136,6 +146,9 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("backfill", help="load daily history and recipes from Umbral")
     sub.add_parser("status", help="show what is stored")
     sub.add_parser("houses", help="list realm types and house ids")
+    serve = sub.add_parser("serve", help="start the local web UI")
+    serve.add_argument("--host", default="127.0.0.1")
+    serve.add_argument("--port", type=int, default=8050)
     sub.add_parser("metrics", help="recompute derived measures from stored prices")
     top = sub.add_parser("top", help="liquid items furthest below their typical price")
     top.add_argument("--faction", default="alliance")
@@ -145,7 +158,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     _setup_logging(args.verbose)
     handler = {"collect": cmd_collect, "backfill": cmd_backfill, "status": cmd_status, "houses": cmd_houses,
-               "metrics": cmd_metrics, "top": cmd_top}
+               "metrics": cmd_metrics, "top": cmd_top, "serve": cmd_serve}
     return handler[args.command](args)
 
 

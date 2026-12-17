@@ -1,0 +1,61 @@
+<p class="meta">
+  {% if mode == 'cross' %}
+    Kjøp i <b>{{ faction_label[buy] }}</b>, selg i <b>{{ faction_label[sell] }}</b>
+  {% else %}
+    Flip i <b>{{ faction_label[buy] }}</b>
+  {% endif %}
+  · AH-kutt {{ rules.ah_cut|pct }}
+  · {{ total }} treff{% if total > rows|length %}, viser {{ rows|length }}{% endif %}
+  {% if scan_ts %}· scan <time data-ts="{{ scan_ts }}"></time>{% endif %}
+</p>
+{% if rows %}
+<table class="grid">
+  <thead>
+    <tr>
+      <th>Item</th>
+      <th class="r" title="Markedsverdi nå i kjøpshuset">Kjøp</th>
+      <th class="r" title="Typisk pris i salgshuset minus undercut">Selg</th>
+      <th class="r">Rabatt</th>
+      <th class="r" title="Etter AH-kutt og forventet tapt depositum">Fortj./enh.</th>
+      <th class="r">Margin</th>
+      <th class="r" title="Enheter du realistisk kan selge i holdetiden">Enheter</th>
+      <th class="r">Forv. gevinst</th>
+      <th class="r" title="Solgt per dag (TSM, ellers vårt anslag)">Solgt/d</th>
+      <th class="r">Likv.</th>
+      <th class="r" title="Volatilitet, 14 dager">Vol.</th>
+      <th class="r" title="Prisendring per dag, siste 7 dager">Trend/d</th>
+      <th class="r">Score</th>
+      <th></th>
+    </tr>
+  </thead>
+  <tbody>
+  {% for c in rows %}
+    <tr>
+      <td><a class="{{ quality_class.get(c.quality, '') }}" href="{{ item_url.format(id=c.item_id) }}"
+             target="_blank" rel="noopener">{{ c.name }}</a></td>
+      <td class="r">{{ c.buy_price|gold }}</td>
+      <td class="r">{{ c.sell_price|gold }}</td>
+      <td class="r good">{{ c.discount|pct }}</td>
+      <td class="r">{{ c.profit_unit|gold }}</td>
+      <td class="r">{{ c.margin|pct }}</td>
+      <td class="r">{{ c.units|num(0) }}</td>
+      <td class="r">{{ c.expected_gain|gold }}</td>
+      <td class="r">{{ c.sold_per_day|num }}</td>
+      <td class="r">{{ c.liquidity|num(2) }}</td>
+      <td class="r {{ 'warn' if c.cv_14d and c.cv_14d > 0.5 }}">{{ c.cv_14d|num(2) }}</td>
+      <td class="r {{ 'warn' if c.trend is not none and c.trend < -0.015 }}">{{ c.trend|pct(true) }}</td>
+      <td class="r"><b>{{ (c.score / 10000)|num(1) }}</b></td>
+      <td><a class="btn" href="/item/{{ c.item_id }}">Graf</a></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="empty">Ingen items passerer tersklene. Prøv lavere rabatt eller fortjeneste.</p>
+{% endif %}
+<script>
+  document.querySelectorAll("time[data-ts]").forEach(t => {
+    t.textContent = new Date(+t.dataset.ts * 1000).toLocaleString("no-NO", {dateStyle: "short", timeStyle: "short"});
+  });
+</script>
+{% if oob %}{% include "_sell_select.html" %}{% endif %}

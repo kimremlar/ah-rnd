@@ -26,6 +26,20 @@ class AnalysisSettings:
 
 
 @dataclass(frozen=True)
+class TradingSettings:
+    min_discount: float = 0.15  # mkt at least this far under typical
+    min_profit_gold: float = 0.5  # per unit, after cut and expected deposit loss
+    min_liquidity: float = 0.2
+    min_typical_gold: float = 1.0
+    max_cv: float = 1.0  # above this the "typical" price is not a reliable anchor
+    min_trend: float = -0.03  # skip items whose price falls faster than this per day
+    sell_undercut: float = 0.01
+    hold_days: float = 2.0
+    default_sell_probability: float = 0.5
+    buyable_share: float = 0.15  # share of listed units assumed to be at about the mkt price
+
+
+@dataclass(frozen=True)
 class Config:
     region: str = "eu"
     set_key: str = "B"
@@ -35,6 +49,7 @@ class Config:
     hourly_retention_days: int = 30
     house_rules: dict[str, HouseRules] = field(default_factory=dict)
     analysis: AnalysisSettings = field(default_factory=AnalysisSettings)
+    trading: TradingSettings = field(default_factory=TradingSettings)
 
     def rules_for(self, faction: str) -> HouseRules:
         return self.house_rules.get(faction, HouseRules())
@@ -73,4 +88,5 @@ def load_config(root: Path = ROOT) -> Config:
         hourly_retention_days=int((raw.get("storage") or {}).get("hourly_retention_days", 30)),
         house_rules=rules,
         analysis=AnalysisSettings(**(raw.get("analysis") or {})),
+        trading=TradingSettings(**(raw.get("trading") or {})),
     )

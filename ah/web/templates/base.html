@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}AH R&amp;D{% endblock %}</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/uplot@1.6.31/dist/uPlot.min.css">
+  <link rel="stylesheet" href="/static/app.css">
+  <script src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.4/dist/htmx.min.js" defer></script>
+  {% block head %}{% endblock %}
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="/">AH R&amp;D</a>
+    <nav>
+      <a href="/trading" class="{{ 'on' if request.url.path.startswith('/trading') }}">Trading</a>
+      <span class="soon" title="Steg 5">Faser</span>
+      <span class="soon" title="Steg 6">Craft</span>
+      <span class="soon" title="Steg 7">Watchlist</span>
+    </nav>
+    <span class="realm">{{ cfg.region|upper }} · PvE</span>
+  </header>
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+  <footer>
+    <a href="{{ credit_url }}" target="_blank" rel="noopener">{{ credit_text }}</a>
+    · Oppføringer, ikke faktiske salg. Salgstall fra TSM via Umbral; «estimert omsetning» er et anslag.
+  </footer>
+</body>
+</html>

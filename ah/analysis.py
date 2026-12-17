@@ -79,6 +79,7 @@ def item_measures(
         "cv_14d": m.coefficient_of_variation([v for _, v in past_days]),
         "chg_24h": m.pct_change(_value_at(d.hourly, scan_ts - DAY, 2 * 3600), now_row["mkt"]),
         "chg_7d": m.pct_change(_value_at(d.daily, today - 7 * DAY, 0), now_row["mkt"]),
+        "trend": m.trend(d.daily, today),
         "est_sold_per_day": turnover.per_day,
         "est_hours": turnover.hours_covered,
         "tsm_sold_per_day": tsm_spd,
@@ -89,7 +90,7 @@ def item_measures(
 
 COLUMNS = (
     "minp", "mkt", "med", "qty", "n", "ma_24h", "ma_7d", "typical_price", "discount", "discount_mkt", "cv_14d",
-    "chg_24h", "chg_7d", "est_sold_per_day", "est_hours", "tsm_sold_per_day", "sale_rate", "liquidity",
+    "chg_24h", "chg_7d", "trend", "est_sold_per_day", "est_hours", "tsm_sold_per_day", "sale_rate", "liquidity",
 )
 
 
