@@ -9,7 +9,7 @@ import time
 from datetime import datetime, timezone
 from logging.handlers import RotatingFileHandler
 
-from . import analysis, collector, db
+from . import analysis, collector, db, phases
 from .client import UmbralClient
 from .config import ROOT, load_config
 
@@ -55,6 +55,29 @@ def cmd_backfill(args: argparse.Namespace) -> int:
         counts = collector.backfill(conn, client, cfg)
     for key, value in counts.items():
         print(f"{key:9} {value}")
+    return 0
+
+
+def cmd_backfill_hourly(args: argparse.Namespace) -> int:
+    """7 days of hourly history for the items that matter most (see phases.hourly_selection)."""
+    cfg = load_config()
+    conn = db.connect(cfg.database)
+    cal = phases.load_calendar()
+    phases.resolve_items(conn, cal)
+    now = int(time.time())
+    with UmbralClient(cfg.user_agent, cfg.region) as client:
+        houses = collector.ensure_houses(conn, client, cfg)
+        selection = {f: phases.hourly_selection(conn, h, cal, now, args.per_house) for f, h in houses.items()}
+        total = sum(len(v) for v in selection.values())
+        print(f"fetching hourly history for {total} item/house pairs (about {total // 60 + 1} min)")
+
+        def progress(faction: str, i: int, n: int) -> None:
+            if i % 25 == 0 or i == n:
+                print(f"  {faction}: {i}/{n}", flush=True)
+
+        added = collector.backfill_hourly(conn, client, cfg, selection, progress)
+    for faction, rows in added.items():
+        print(f"{faction:9} hourly rows added={rows}")
     return 0
 
 
@@ -145,6 +168,8 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("collect", help="store the latest scan of each configured house (run hourly)")
     sub.add_parser("backfill", help="load daily history and recipes from Umbral")
     sub.add_parser("status", help="show what is stored")
+    bh = sub.add_parser("backfill-hourly", help="7 days of hourly history for selected items (one call per item)")
+    bh.add_argument("--per-house", type=int, default=150, help="items per house (default 150)")
     sub.add_parser("houses", help="list realm types and house ids")
     serve = sub.add_parser("serve", help="start the local web UI")
     serve.add_argument("--host", default="127.0.0.1")
@@ -158,7 +183,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     _setup_logging(args.verbose)
     handler = {"collect": cmd_collect, "backfill": cmd_backfill, "status": cmd_status, "houses": cmd_houses,
-               "metrics": cmd_metrics, "top": cmd_top, "serve": cmd_serve}
+               "metrics": cmd_metrics, "backfill-hourly": cmd_backfill_hourly, "top": cmd_top, "serve": cmd_serve}
     return handler[args.command](args)
 
 

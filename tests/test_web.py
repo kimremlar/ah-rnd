@@ -53,3 +53,10 @@ def test_item_page_and_series(client):
     assert set(series) == {"alliance", "neutral"}
     assert len(series["alliance"]["daily"]) == 7 and len(series["alliance"]["hourly"]) == 1
     assert client.get("/item/999").status_code == 404
+
+
+def test_phases_page_renders_with_credit(client):
+    html = client.get("/phases").text
+    assert "Markedsindeks" in html and "Data by Umbral Market" in html
+    data = client.get("/api/market-index").json()
+    assert set(data["houses"]) == {"alliance", "neutral"} and data["phases"]

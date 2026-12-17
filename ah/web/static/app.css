@@ -50,3 +50,12 @@ table.grid tr:hover td { background: color-mix(in srgb, var(--accent) 6%, transp
 /* WoW item quality colours, slightly darkened for a light background */
 .q0 { color: #8a8a8a; } .q1 { color: var(--fg); } .q2 { color: #1a9e00; }
 .q3 { color: #0062c4; } .q4 { color: #8b2fd6; } .q5 { color: #d96b00; }
+
+.stat { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--muted); }
+.stat b { font-size: 18px; color: var(--fg); }
+.bad { color: #dc2626; }
+.callout { border-left: 3px solid var(--warn); padding: 8px 12px; background: var(--card); max-width: 900px; }
+tr.future td { color: var(--muted); }
+tr.future td b { color: var(--fg); }
+td.note { white-space: normal; max-width: 420px; font-size: 12px; color: var(--muted); }
+code { background: var(--card); border: 1px solid var(--line); padding: 0 4px; border-radius: 3px; }

@@ -69,6 +69,33 @@ def collect(conn: sqlite3.Connection, client: UmbralClient, cfg: Config) -> list
     return results
 
 
+def backfill_hourly(
+    conn: sqlite3.Connection, client: UmbralClient, cfg: Config, items_by_faction: dict[str, list[int]],
+    progress=None,
+) -> dict[str, int]:
+    """Fetch 7 days of hourly history for chosen items: one request per item and house.
+
+    The client paces calls to the history endpoint (1 s apart), so 300 calls take about 5 minutes.
+    Keep the selection small: Umbral asks for whole-house calls where possible.
+    """
+    houses = ensure_houses(conn, client, cfg)
+    added: dict[str, int] = {}
+    for faction, item_ids in items_by_faction.items():
+        added[faction] = 0
+        for i, item_id in enumerate(item_ids, 1):
+            try:
+                answer = client.item_history(item_id, houses[faction], period="7d")
+            except ApiError as exc:
+                log.warning("hourly backfill %s item %s failed: %s", faction, item_id, exc)
+                continue
+            added[faction] += db.store_hourly_backfill(conn, houses[faction], item_id, answer)
+            if progress:
+                progress(faction, i, len(item_ids))
+        analysis.compute_house(conn, houses[faction], cfg.analysis)
+        log.info("hourly backfill %s items=%s rows=%s", faction, len(item_ids), added[faction])
+    return added
+
+
 def backfill(conn: sqlite3.Connection, client: UmbralClient, cfg: Config) -> dict[str, int]:
     """Load Umbral's daily history for each house and the recipe list."""
     houses = ensure_houses(conn, client, cfg)

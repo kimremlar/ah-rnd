@@ -17,8 +17,8 @@ republished as a price feed. This app runs locally and keeps the data local.
 | 2 | Storage (SQLite) | done |
 | 3 | Calculations (median, volatility, moving averages, turnover, profit after cut) | done |
 | 4 | Trading screen (incl. cross-house gaps) | done |
-| 5 | Phase screen + phase calendar | next |
-| 6 | Craft analysis | |
+| 5 | Phase screen + phase calendar | done |
+| 6 | Craft analysis | next |
 | 7 | Watchlist + highlights | |
 
 ## Setup
@@ -76,6 +76,7 @@ On macOS cron does not catch up after sleep; launchd does.
 |---|---|
 | `ah collect` | Stores the latest scan of each configured house (run hourly) |
 | `ah backfill` | Reloads Umbral's daily history (up to 90 days) and the recipe list |
+| `ah backfill-hourly [--per-house 150]` | 7 days of hourly history for selected items (one request per item: about 15 min for 150 per house) |
 | `ah status` | What is stored, and when the last scan was |
 | `ah houses` | Realm types and house ids, to pick `set` and `factions` |
 | `ah serve` | Starts the web UI on http://127.0.0.1:8050 |
@@ -127,7 +128,8 @@ Known limits:
 - TSM's sales figures are region-wide averages per house, not per house. For the thin Blackwater
   market they probably overstate how fast an item sells there. Our own estimate
   (`est_sold_per_day`) becomes the better guide for Blackwater once a few days of hourly scans exist.
-- On 2026-12-17 more than a third of all items were falling over 3 % a day. The whole economy is
+- On 2026-12-17 the market index stood at 0.50 on Alliance and 0.16 on Blackwater, and more than
+  a third of all items were falling over 3 % a day. The whole economy is
   deflating, as is usual early in a new game, which matters for holding stock (step 5).
 
 Profit per unit:
@@ -136,6 +138,29 @@ so only the expected share of expiring listings costs it. `deposit_pct` in `conf
 because the game bases the deposit on the vendor price, which the API does not give.
 
 All thresholds and the estimate's assumptions are in `config.yaml` under `analysis:`.
+
+## Phase screen
+
+http://127.0.0.1:8050/phases. The calendar is `phases.yaml`: edit it in any editor and reload the page.
+Each entry has a date, a kind (`phase`, `event`, `patch`), and the item names and categories expected to
+move. Categories are the game's item classes (`flask`, `herb`, `elemental`, `holiday`, ... the full list
+is at the top of the file). Dates marked ANTATT in the file are guesses that need checking.
+
+- **Market index**: on each day, the median log price change of items that trade at least 5 a day,
+  chained from 1.0. It shows how the whole economy moves, so an item can be judged against it.
+- **Around a past phase**: the change of each category and named item in windows before and after the
+  date, and in brackets the change in excess of the market.
+- **Candidates for an upcoming phase**: named items first, then liquid category items, sorted by
+  price against their own 30-day median. *Trend vs market* above zero means the item holds its value
+  better than the economy. The **holding cost** box shows what the market drift alone does to a held
+  item by the phase date.
+
+### Hourly history for selected items
+
+Umbral's whole-house history is daily. `ah backfill-hourly` adds 7 days of hourly points per item, one
+request per item and house, so it is limited to a selection (`phases.hourly_selection`): items named in
+upcoming phases, then the best-selling items of their categories, then the best-selling items overall.
+That gives the turnover estimate and the hourly charts data straight away instead of after a week.
 
 ## Data and its limits
 
@@ -146,7 +171,9 @@ All thresholds and the estimate's assumptions are in `config.yaml` under `analys
   count (`n`). Individual auctions are not visible, so the app's own turnover estimate (step 3) is
   built from falls in quantity between scans and is an *estimate*: cancellations and expiries look
   like sales.
-- **Short history.** Forever is new: the backfill reaches back to 2026-11-10.
+- **Short history.** Forever is new: Umbral's history starts 2026-11-10 (38 days on 2026-12-17), so
+  there are no past raid phases to learn from yet. Until there are, the candidate lists rest on what
+  you put in the calendar. Winter Veil (from 2026-12-15) is the first event in the data.
 - **What is stored:**
   - `prices_hourly`: every plain item, every scan, for 30 days (`storage.hourly_retention_days`).
   - `prices_daily`: one row per item and day, kept for good. Days we saw ourselves are rolled up from

@@ -1,0 +1,59 @@
+# Fasekalender for ah-rnd. Rediger fritt; siden /phases leser filen på nytt ved hver visning.
+#
+# Felter per oppføring:
+#   name:        visningsnavn
+#   date:        startdato, YYYY-MM-DD (UTC)
+#   end:         valgfri sluttdato (for eventer)
+#   kind:        phase | event | patch
+#   categories:  kategorier som ventes å bevege seg. Gyldige navn:
+#                potion elixir flask scroll food item-enhancement bandage consumable-other
+#                explosive consumable bag weapon armor ammo parts cloth leather metal-stone
+#                meat herb elemental trade-other enchanting trade-goods recipe reagent holiday
+#   items:       item-navn (eksakt, som i spillet) eller item-id
+#   notes:       fritekst
+#
+# Datoer merket MÅLT er lest ut av prisdataene. Datoer merket ANTATT må du sjekke og rette.
+
+phases:
+  - name: Auksjonshuset åpner (start på data)
+    date: 2026-11-10
+    kind: phase
+    notes: >
+      Første dag Umbral har data for. Brukes som referanse, ikke som et fasebytte.
+
+  - name: Winter Veil
+    date: 2026-12-15          # MÅLT: alle høytidsvarer dukket opp denne dagen
+    end: 2027-01-02           # ANTATT: Classic-sluttdato, sjekk i spillet
+    kind: event
+    categories: [holiday]
+    items:
+      - Snowball
+      - Holiday Spices
+      - Preserved Holly
+      - Gingerbread Cookie
+      - Egg Nog
+      - "Recipe: Gingerbread Cookie"
+      - Green Winter Clothes
+    notes: >
+      Høytidsvarer selges bare mens eventet varer. Spørsmålet her er når du bør selge,
+      ikke kjøpe: prisene faller vanligvis gjennom eventet.
+
+  - name: Neste raid-fase (PLASSHOLDER)
+    date: 2027-01-20          # ANTATT: plassholder, sett riktig dato når den er kjent
+    kind: phase
+    categories: [flask, elixir, potion, herb, elemental]
+    items:
+      - Flask of the Titans
+      - Flask of Supreme Power
+      - Flask of Distilled Wisdom
+      - Greater Fire Protection Potion
+      - Major Healing Potion
+      - Major Mana Potion
+      - Elixir of the Mongoose
+      - Elixir of Giants
+      - Black Lotus
+      - Elemental Fire
+      - Arcanite Bar
+    notes: >
+      Eksempel på raid-forberedelse slik det var i Classic: flasks, beskyttelsespotions og urtene
+      til dem. Bytt ut med det du vet om innholdet i neste Forever-fase.

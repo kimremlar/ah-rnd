@@ -330,6 +330,28 @@ def store_backfill(conn: sqlite3.Connection, history: dict[str, Any], now: int |
     return cur.rowcount
 
 
+def store_hourly_backfill(conn: sqlite3.Connection, house: int, item_id: int, answer: dict[str, Any]) -> int:
+    """Store Umbral's hourly points of one item (/history/{id}?period=7d).
+
+    Our own scans win: a point is only added where we have no row for that hour. Backfilled rows
+    have n = NULL (the history has no auction count). Daily rows are not touched: Umbral's daily
+    history already covers those days.
+    """
+    fields = answer["fields"]
+    idx = {f: fields.index(f) for f in ("ts", "minp", "mkt", "med", "qty")}
+    rows = [
+        (house, item_id, p[idx["ts"]], p[idx["minp"]], p[idx["mkt"]], p[idx["med"]], p[idx["qty"]])
+        for p in answer.get("points", [])
+    ]
+    with conn:
+        cur = conn.executemany(
+            "INSERT OR IGNORE INTO prices_hourly (house_id, item_id, ts, minp, mkt, med, qty, n) "
+            "VALUES (?,?,?,?,?,?,?, NULL)",
+            rows,
+        )
+    return cur.rowcount
+
+
 def rollup_days(conn: sqlite3.Connection, house: int, days: Iterable[int]) -> None:
     """Fold hourly rows of the given days into prices_daily (source='live')."""
     with conn:

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import dataclasses
 import sqlite3
+import time
 from pathlib import Path
 from typing import Any
 
@@ -16,7 +17,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
-from .. import db, trading
+from .. import db, phases, trading
 from ..client import CREDIT_TEXT, CREDIT_URL, ITEM_URL
 from ..config import Config, TradingSettings, load_config
 
@@ -88,6 +89,19 @@ def create_app(cfg: Config | None = None) -> FastAPI:
     def trading_rows(request: Request) -> HTMLResponse:
         return page(request, "_trading_rows.html", oob=True, **_trading_context(request, cfg, conn(), houses))
 
+    @app.get("/phases", response_class=HTMLResponse)
+    def phases_page(request: Request) -> HTMLResponse:
+        return page(request, "phases.html", **_phases_context(request, conn(), houses))
+
+    @app.get("/api/market-index")
+    def market_index_api() -> JSONResponse:
+        c = conn()
+        cal = phases.load_calendar()
+        return JSONResponse({
+            "houses": {f: phases.market_index(c, h) for f, h in houses(c).items()},
+            "phases": [{"name": p.name, "start": p.start, "end": p.end, "kind": p.kind} for p in cal.phases],
+        })
+
     @app.get("/item/{item_id}", response_class=HTMLResponse)
     def item_page(request: Request, item_id: int) -> HTMLResponse:
         c = conn()
@@ -106,6 +120,43 @@ def create_app(cfg: Config | None = None) -> FastAPI:
         return JSONResponse({f: _series(c, h, item_id) for f, h in houses(c).items()})
 
     return app
+
+
+# --- phase view -------------------------------------------------------------------------
+
+
+def _phases_context(request: Request, c: sqlite3.Connection, houses_fn) -> dict[str, Any]:
+    hs = houses_fn(c)
+    house = request.query_params.get("house") or next(iter(hs), "alliance")
+    if house not in hs:
+        raise HTTPException(400, "unknown house")
+    cal = phases.load_calendar()
+    phases.resolve_items(c, cal)
+    now = int(time.time())
+    past = [p for p in cal.phases if p.is_past(now)]
+    upcoming = [p for p in cal.phases if not p.is_past(now)]
+    selected = _pick(cal.phases, request.query_params.get("phase"), past[-1] if past else None)
+    target = _pick(cal.phases, request.query_params.get("next"), upcoming[0] if upcoming else None)
+    market = phases.market_index(c, hs[house])
+    rate = phases.daily_rate(market)
+    days_to = (target.start - now) / phases.DAY if target else None
+    return {
+        "houses": hs, "house": house, "cal": cal, "now": now,
+        "selected": selected, "target": target,
+        "study": phases.event_study(c, hs[house], selected) if selected else [],
+        "windows": [w[0] for w in phases.WINDOWS],
+        "cands": phases.candidates(c, hs[house], target, now) if target else [],
+        "market_rate": rate, "market_total": market[-1][1] - 1 if market else None,
+        "days_to": days_to, "holding": phases.holding_cost(rate, days_to or 0),
+        "category_names": list(phases.CATEGORIES),
+    }
+
+
+def _pick(items: list, raw: str | None, default):
+    try:
+        return items[int(raw)] if raw not in (None, "") else default
+    except (ValueError, IndexError):
+        return default
 
 
 # --- trading view -----------------------------------------------------------------------

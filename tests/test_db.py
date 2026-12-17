@@ -79,3 +79,13 @@ def test_recipes_are_replaced_with_reagents(conn):
                {"spell": None, "name": "broken", "profession": "x"}]
     assert db.replace_recipes(conn, recipes) == 1
     assert conn.execute("SELECT COUNT(*) FROM recipe_reagents").fetchone()[0] == 2
+
+
+def test_hourly_backfill_fills_gaps_but_never_replaces_our_scans(conn):
+    db.store_live_snapshot(conn, 111, T0 + 3600, T0, [item_row(1, 500)], now=T0)
+    answer = {"fields": ["ts", "minp", "mkt", "med", "qty"],
+              "points": [[T0, 400, 410, 420, 9], [T0 + 3600, 999, 999, 999, 99]]}
+    assert db.store_hourly_backfill(conn, 111, 1, answer) == 1
+    rows = {r["ts"]: (r["minp"], r["n"]) for r in conn.execute("SELECT * FROM prices_hourly")}
+    assert rows[T0] == (400, None)          # gap filled, no auction count in history
+    assert rows[T0 + 3600][0] == 500        # our own scan kept
