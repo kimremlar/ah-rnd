@@ -18,8 +18,8 @@ republished as a price feed. This app runs locally and keeps the data local.
 | 3 | Calculations (median, volatility, moving averages, turnover, profit after cut) | done |
 | 4 | Trading screen (incl. cross-house gaps) | done |
 | 5 | Phase screen + phase calendar | done |
-| 6 | Craft analysis | next |
-| 7 | Watchlist + highlights | |
+| 6 | Craft analysis | done |
+| 7 | Watchlist + highlights | next |
 
 ## Setup
 
@@ -162,6 +162,31 @@ Umbral's whole-house history is daily. `ah backfill-hourly` adds 7 days of hourl
 request per item and house, so it is limited to a selection (`phases.hourly_selection`): items named in
 upcoming phases, then the best-selling items of their categories, then the best-selling items overall.
 That gives the turnover estimate and the hourly charts data straight away instead of after a week.
+
+## Craft screen
+
+http://127.0.0.1:8050/crafting. For every recipe with a product (Umbral's `/recipes`, loaded by
+`ah backfill`), per house (`ah/crafting.py`):
+
+| | |
+|---|---|
+| Reagent cost | quantity x the reagent's market value now, or your vendor price from `vendor_prices.yaml` when that is lower |
+| Sell price | the lower of the product's market value now and its typical price |
+| Profit per craft | units made x sell price after AH cut and expected deposit loss, minus reagent cost |
+| Lag vs. kjøp | product market value per unit against reagent cost per unit: above 0 means crafting is cheaper than buying the item |
+| Per dag | profit per craft x the crafts the market buys a day x your market share (`crafting.market_share`), capped at one craft per cooldown |
+
+Click a recipe to see each reagent's price and where it came from (`ah`, `vendor`, `mangler`). A recipe
+with a reagent that has neither an AH nor a vendor price (raid drops such as Fiery Core) is hidden
+unless you tick "Vis også oppskrifter med reagenser uten pris". Set the minimum profit negative to see
+the recipes that lose money too.
+
+Two things the API does not give, so you maintain them:
+- **Vendor prices** in `vendor_prices.yaml`. The file lists the usual vendor reagents with empty
+  prices; until you fill one in, the AH price is used (on 2026-12-17 those were close to vendor level).
+- **Cooldowns** under `crafting.cooldowns` in `config.yaml` (transmutes, Mooncloth). The defaults are
+  Classic values marked ANTATT. In Classic all transmutes share one cooldown, so only one of them
+  can be made per cooldown, whichever the list shows.
 
 ## Data and its limits
 

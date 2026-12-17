@@ -17,9 +17,9 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
-from .. import db, phases, trading
+from .. import crafting, db, phases, trading
 from ..client import CREDIT_TEXT, CREDIT_URL, ITEM_URL
-from ..config import Config, TradingSettings, load_config
+from ..config import Config, CraftSettings, TradingSettings, load_config
 
 HERE = Path(__file__).parent
 FACTION_LABEL = {"alliance": "Alliance", "horde": "Horde", "neutral": "Blackwater"}
@@ -102,6 +102,10 @@ def create_app(cfg: Config | None = None) -> FastAPI:
             "phases": [{"name": p.name, "start": p.start, "end": p.end, "kind": p.kind} for p in cal.phases],
         })
 
+    @app.get("/crafting", response_class=HTMLResponse)
+    def crafting_page(request: Request) -> HTMLResponse:
+        return page(request, "crafting.html", **_crafting_context(request, cfg, conn(), houses))
+
     @app.get("/item/{item_id}", response_class=HTMLResponse)
     def item_page(request: Request, item_id: int) -> HTMLResponse:
         c = conn()
@@ -157,6 +161,41 @@ def _pick(items: list, raw: str | None, default):
         return items[int(raw)] if raw not in (None, "") else default
     except (ValueError, IndexError):
         return default
+
+
+# --- craft view -------------------------------------------------------------------------
+
+
+def _crafting_context(request: Request, cfg: Config, c: sqlite3.Connection, houses_fn) -> dict[str, Any]:
+    hs = houses_fn(c)
+    house = request.query_params.get("house") or next(iter(hs), "alliance")
+    if house not in hs:
+        raise HTTPException(400, "unknown house")
+    profs = crafting.professions(c)
+    profession = request.query_params.get("profession") or None
+    if profession not in profs:
+        profession = None
+    settings = _numeric_overrides(request, cfg.crafting, ("min_profit_gold", "min_liquidity", "market_share"))
+    incomplete = request.query_params.get("incomplete") == "1"
+    results, unknown_vendor = crafting.analyse(c, hs[house], cfg.rules_for(house), settings, profession, incomplete)
+    limit = _int(request.query_params.get("limit"), 150)
+    return {
+        "houses": hs, "house": house, "profs": profs, "profession": profession, "settings": settings,
+        "incomplete": incomplete, "rows": results[:limit], "total": len(results), "rules": cfg.rules_for(house),
+        "unknown_vendor": unknown_vendor,
+    }
+
+
+def _numeric_overrides(request: Request, base, names: tuple[str, ...]):
+    overrides = {}
+    for name in names:
+        try:
+            raw = request.query_params.get(name)
+            if raw not in (None, ""):
+                overrides[name] = float(raw)
+        except ValueError:
+            continue
+    return dataclasses.replace(base, **overrides)
 
 
 # --- trading view -----------------------------------------------------------------------

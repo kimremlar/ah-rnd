@@ -37,3 +37,16 @@ trading:
   hold_days: 2                # how long you are willing to wait for the resale
   default_sell_probability: 0.5   # when TSM has no sale rate for an item
   buyable_share: 0.15         # share of listed units assumed to be near the market value
+
+# Defaults of the craft screen.
+crafting:
+  min_profit_gold: 0.5        # per craft, after AH cut and expected deposit loss
+  min_liquidity: 0.1          # of the product
+  market_share: 0.1           # share of the product's daily sales you expect to take (profit per day)
+  default_sell_probability: 0.5
+  # Recipes with a cooldown: at most one craft per this many days. The API does not know them;
+  # these are ANTATT Classic values, check them in the game. The first matching pattern wins.
+  cooldowns:
+    "Transmute: Arcanite": 2
+    "Transmute: *": 1
+    "Mooncloth": 4

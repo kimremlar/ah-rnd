@@ -15,7 +15,7 @@
     <nav>
       <a href="/trading" class="{{ 'on' if request.url.path.startswith('/trading') }}">Trading</a>
       <a href="/phases" class="{{ 'on' if request.url.path.startswith('/phases') }}">Faser</a>
-      <span class="soon" title="Steg 6">Craft</span>
+      <a href="/crafting" class="{{ 'on' if request.url.path.startswith('/crafting') }}">Craft</a>
       <span class="soon" title="Steg 7">Watchlist</span>
     </nav>
     <span class="realm">{{ cfg.region|upper }} · PvE</span>

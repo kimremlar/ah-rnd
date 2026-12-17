@@ -60,3 +60,7 @@ tr.future td b { color: var(--fg); }
 td.note { white-space: normal; max-width: 420px; font-size: 12px; color: var(--muted); }
 code { background: var(--card); border: 1px solid var(--line); padding: 0 4px; border-radius: 3px; }
 .src { font-size: 10px; color: var(--muted); border: 1px solid var(--line); border-radius: 3px; padding: 0 3px; margin-left: 2px; }
+details summary { cursor: pointer; }
+table.reagents { margin: 6px 0 4px 12px; font-size: 12px; }
+table.reagents td { border: 0; padding: 1px 8px 1px 0; }
+.filters label.check { flex-direction: row; align-items: center; gap: 6px; color: var(--fg); }

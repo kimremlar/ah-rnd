@@ -60,3 +60,8 @@ def test_phases_page_renders_with_credit(client):
     assert "Markedsindeks" in html and "Data by Umbral Market" in html
     data = client.get("/api/market-index").json()
     assert set(data["houses"]) == {"alliance", "neutral"} and data["phases"]
+
+
+def test_crafting_page_renders(client):
+    resp = client.get("/crafting", params={"profession": "nonsense", "min_profit_gold": "x"})
+    assert resp.status_code == 200 and "Data by Umbral Market" in resp.text

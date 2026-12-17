@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}Craft · AH R&amp;D{% endblock %}
+{% block content %}
+<h1>Craft</h1>
+<p class="lead">
+  Reagenskostnad mot salgspris for ferdig produkt. Reagenser prises til markedsverdi på auksjonshuset nå,
+  eller vendor-pris fra <code>vendor_prices.yaml</code> når den er lavere. Salgspris er den laveste av
+  markedsverdi nå og typisk pris. «Per dag» = fortjeneste × din andel av daglig salg, begrenset av cooldown.
+</p>
+{% if unknown_vendor %}<p class="warn">Ukjente navn i vendor_prices.yaml: {{ unknown_vendor|join(', ') }}</p>{% endif %}
+
+<form class="filters" method="get" onchange="this.submit()">
+  <label>Hus
+    <select name="house">{% for f in houses %}<option value="{{ f }}" {{ 'selected' if f == house }}>{{ faction_label[f] }}</option>{% endfor %}</select>
+  </label>
+  <label>Yrke
+    <select name="profession">
+      <option value="">Alle</option>
+      {% for p in profs %}<option value="{{ p }}" {{ 'selected' if p == profession }}>{{ p }}</option>{% endfor %}
+    </select>
+  </label>
+  <label title="Sett negativt (f.eks. -1000) for å se også oppskrifter som går med tap">Min. fortjeneste (g/craft)
+    <input type="number" name="min_profit_gold" step="0.5" value="{{ settings.min_profit_gold }}">
+  </label>
+  <label>Min. likviditet (produkt)
+    <input type="number" name="min_liquidity" step="0.05" min="0" max="1" value="{{ settings.min_liquidity }}">
+  </label>
+  <label title="Hvor stor del av produktets daglige salg du regner med å ta">Din markedsandel
+    <input type="number" name="market_share" step="0.05" min="0" max="1" value="{{ settings.market_share }}">
+  </label>
+  <label class="check"><input type="checkbox" name="incomplete" value="1" {{ 'checked' if incomplete }}> Vis også oppskrifter med reagenser uten pris</label>
+</form>
+
+<p class="meta">{{ faction_label[house] }} · AH-kutt {{ rules.ah_cut|pct }} · {{ total }} oppskrifter{% if total > rows|length %}, viser {{ rows|length }}{% endif %}</p>
+
+{% if rows %}
+<table class="grid">
+  <thead>
+    <tr>
+      <th>Oppskrift</th><th>Yrke</th><th class="r">Skill</th>
+      <th class="r">Reagenser</th><th class="r" title="Laveste av markedsverdi nå og typisk pris">Salgspris</th>
+      <th class="r">Antall</th><th class="r">Fortj./craft</th><th class="r">Margin</th>
+      <th class="r" title="Produktets markedsverdi mot reagenskost per enhet: over 0 betyr at det lønner seg å lage selv">Lag vs. kjøp</th>
+      <th class="r">Solgt/d</th><th class="r">Cooldown</th><th class="r">Per dag</th><th></th>
+    </tr>
+  </thead>
+  <tbody>
+  {% for r in rows %}
+    <tr>
+      <td>
+        <details>
+          <summary>{{ r.recipe.name }}</summary>
+          <table class="reagents">
+            {% for l in r.lines %}
+            <tr>
+              <td><a href="{{ item_url.format(id=l.item_id) }}" target="_blank" rel="noopener">{{ l.name }}</a></td>
+              <td class="r">× {{ l.qty|num(0) }}</td>
+              <td class="r">{{ l.unit|gold }}</td>
+              <td class="r">{{ l.total|gold }}</td>
+              <td><span class="src {{ 'bad' if l.source == 'mangler' }}">{{ l.source }}</span></td>
+            </tr>
+            {% endfor %}
+          </table>
+        </details>
+      </td>
+      <td>{{ r.recipe.profession }}</td>
+      <td class="r">{{ r.recipe.skill or '–' }}</td>
+      <td class="r">{{ r.cost|gold }}</td>
+      <td class="r"><a class="{{ quality_class.get(r.product.quality, '') }}" href="{{ item_url.format(id=r.product.item_id) }}" target="_blank" rel="noopener" title="{{ r.product.name }}">{{ r.sell_price|gold }}</a></td>
+      <td class="r">{{ r.recipe.qty|num(0) }}</td>
+      <td class="r {{ 'good' if r.profit and r.profit > 0 }}">{{ r.profit|gold }}</td>
+      <td class="r">{{ r.margin|pct }}</td>
+      <td class="r">{{ r.buy_vs_craft|pct(true) }}</td>
+      <td class="r">{{ r.product.sold_per_day|num }}{% if r.product.sold_source %} <span class="src">{{ 'e' if r.product.sold_source == 'egen' else 't' }}</span>{% endif %}</td>
+      <td class="r">{{ (r.cooldown_days|num(0) ~ ' d') if r.cooldown_days else '–' }}</td>
+      <td class="r"><b>{{ r.profit_per_day|gold }}</b></td>
+      <td><a class="btn" href="/item/{{ r.product.item_id }}">Graf</a></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="empty">Ingen oppskrifter passerer tersklene.</p>
+{% endif %}
+{% endblock %}

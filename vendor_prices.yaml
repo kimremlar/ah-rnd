@@ -1,0 +1,42 @@
+# Vendor prices for reagents, in copper (100 = 1 silver, 10000 = 1 gold).
+#
+# The API has no vendor prices, so the craft screen prices every reagent at its AH market value.
+# Many reagents are also sold by NPC vendors (vials, thread, flux, spices, dyes, ...), often for
+# less than on the AH. Enter the price you pay at the vendor here and the craft screen uses it
+# whenever it is cheaper than the AH. Names must match the game (case does not matter); item ids
+# also work. Leave a price empty to ignore the line.
+#
+# The names below are reagents that vendors sell in Classic; the prices are left for you to fill in
+# from the game, because a wrong price here would silently skew every recipe that uses it.
+
+vendor_prices:
+  Empty Vial:
+  Leaded Vial:
+  Crystal Vial:
+  Imbued Vial:
+  Coarse Thread:
+  Fine Thread:
+  Silken Thread:
+  Heavy Silken Thread:
+  Rune Thread:
+  Weak Flux:
+  Strong Flux:
+  Mild Spices:
+  Hot Spices:
+  Soothing Spices:
+  Salt:
+  Bleach:
+  Red Dye:
+  Blue Dye:
+  Green Dye:
+  Gray Dye:
+  Black Dye:
+  Orange Dye:
+  Purple Dye:
+  Yellow Dye:
+  Simple Wood:
+  Star Wood:
+  Refreshing Spring Water:
+  Ice Cold Milk:
+  Flask of Oil:
+  Blank Parchment:

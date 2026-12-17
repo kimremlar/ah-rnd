@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import fnmatch
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -41,6 +42,23 @@ class TradingSettings:
 
 
 @dataclass(frozen=True)
+class CraftSettings:
+    min_profit_gold: float = 0.5  # per craft, after AH cut and expected deposit loss
+    min_liquidity: float = 0.1  # of the product
+    market_share: float = 0.1  # share of the product's daily sales you expect to take
+    default_sell_probability: float = 0.5
+    # recipe name pattern (fnmatch, case-insensitive) -> cooldown in days; the first match wins
+    cooldowns: dict[str, float] = field(default_factory=dict)
+
+    def cooldown_for(self, recipe_name: str) -> float | None:
+        name = recipe_name.lower()
+        for pattern, days in self.cooldowns.items():
+            if fnmatch.fnmatchcase(name, pattern.lower()):
+                return float(days)
+        return None
+
+
+@dataclass(frozen=True)
 class Config:
     region: str = "eu"
     set_key: str = "B"
@@ -51,6 +69,7 @@ class Config:
     house_rules: dict[str, HouseRules] = field(default_factory=dict)
     analysis: AnalysisSettings = field(default_factory=AnalysisSettings)
     trading: TradingSettings = field(default_factory=TradingSettings)
+    crafting: CraftSettings = field(default_factory=CraftSettings)
 
     def rules_for(self, faction: str) -> HouseRules:
         return self.house_rules.get(faction, HouseRules())
@@ -90,4 +109,5 @@ def load_config(root: Path = ROOT) -> Config:
         house_rules=rules,
         analysis=AnalysisSettings(**(raw.get("analysis") or {})),
         trading=TradingSettings(**(raw.get("trading") or {})),
+        crafting=CraftSettings(**(raw.get("crafting") or {})),
     )
