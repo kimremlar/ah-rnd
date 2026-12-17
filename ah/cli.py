@@ -1,0 +1,108 @@
+"""Command line: `ah collect`, `ah backfill`, `ah status`, `ah houses`."""
+
+from __future__ import annotations
+
+import argparse
+import logging
+import sys
+import time
+from datetime import datetime, timezone
+from logging.handlers import RotatingFileHandler
+
+from . import collector, db
+from .client import UmbralClient
+from .config import ROOT, load_config
+
+
+def _setup_logging(verbose: bool) -> None:
+    (ROOT / "logs").mkdir(exist_ok=True)
+    handlers: list[logging.Handler] = [
+        RotatingFileHandler(ROOT / "logs" / "collector.log", maxBytes=2_000_000, backupCount=3),
+        logging.StreamHandler(sys.stderr),
+    ]
+    logging.basicConfig(
+        level=logging.DEBUG if verbose else logging.INFO,
+        format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+        handlers=handlers,
+    )
+    logging.getLogger("httpx").setLevel(logging.WARNING)
+
+
+def _fmt(ts: int | None) -> str:
+    if ts is None:
+        return "-"
+    return datetime.fromtimestamp(ts, timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+
+
+def cmd_collect(args: argparse.Namespace) -> int:
+    cfg = load_config()
+    conn = db.connect(cfg.database)
+    with UmbralClient(cfg.user_agent, cfg.region) as client:
+        # A first run with an empty database fills history first.
+        if conn.execute("SELECT COUNT(*) FROM prices_daily").fetchone()[0] == 0:
+            collector.backfill(conn, client, cfg)
+        results = collector.collect(conn, client, cfg)
+    for r in results:
+        print(f"{r.faction:9} house={r.house} {r.status:9} rows={r.rows} scan={_fmt(r.ts)}"
+              + (f" error={r.error}" if r.error else ""))
+    return 1 if any(r.status == "error" for r in results) else 0
+
+
+def cmd_backfill(args: argparse.Namespace) -> int:
+    cfg = load_config()
+    conn = db.connect(cfg.database)
+    with UmbralClient(cfg.user_agent, cfg.region) as client:
+        counts = collector.backfill(conn, client, cfg)
+    for key, value in counts.items():
+        print(f"{key:9} {value}")
+    return 0
+
+
+def cmd_status(args: argparse.Namespace) -> int:
+    cfg = load_config()
+    conn = db.connect(cfg.database)
+    print(f"database: {cfg.database}")
+    for h in conn.execute("SELECT * FROM houses WHERE set_key=? AND region=?", (cfg.set_key, cfg.region)):
+        if h["faction"] not in cfg.factions:
+            continue
+        last = conn.execute(
+            "SELECT MAX(ts) t, COUNT(*) c FROM snapshots WHERE house_id=? AND source='live'",
+            (h["house_id"],),
+        ).fetchone()
+        daily = conn.execute(
+            "SELECT MIN(day) a, MAX(day) b FROM prices_daily WHERE house_id=?", (h["house_id"],)
+        ).fetchone()
+        age = f"{(time.time() - last['t']) / 3600:.1f} h ago" if last["t"] else "never"
+        print(f"{h['faction']:9} house={h['house_id']} live scans={last['c']} last={_fmt(last['t'])} ({age})"
+              f" daily {_fmt(daily['a'])[:10]} .. {_fmt(daily['b'])[:10]}")
+    for table in ("items", "prices_hourly", "prices_daily", "variants_latest", "recipes"):
+        print(f"{table:16} {conn.execute(f'SELECT COUNT(*) FROM {table}').fetchone()[0]:>10,}")
+    return 0
+
+
+def cmd_houses(args: argparse.Namespace) -> int:
+    cfg = load_config()
+    with UmbralClient(cfg.user_agent, cfg.region) as client:
+        answer = client.houses()
+    for s in answer.get("sets", []):
+        houses = ", ".join(f"{f}={hid}" for f, hid in (s.get("houses") or {}).items())
+        print(f"set {s['set']}  {s.get('label') or '-':14} {houses}{'  (empty)' if s.get('empty') else ''}")
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="ah", description="WoW: Forever auction-house analysis")
+    parser.add_argument("-v", "--verbose", action="store_true")
+    sub = parser.add_subparsers(dest="command", required=True)
+    sub.add_parser("collect", help="store the latest scan of each configured house (run hourly)")
+    sub.add_parser("backfill", help="load daily history and recipes from Umbral")
+    sub.add_parser("status", help="show what is stored")
+    sub.add_parser("houses", help="list realm types and house ids")
+    args = parser.parse_args(argv)
+    _setup_logging(args.verbose)
+    handler = {"collect": cmd_collect, "backfill": cmd_backfill, "status": cmd_status, "houses": cmd_houses}
+    return handler[args.command](args)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

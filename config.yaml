@@ -1,0 +1,17 @@
+# ah-rnd configuration. Prices are copper (10000 = 1 gold).
+region: eu
+set: B                     # B = PvE ("normal"); see `ah houses`
+factions: [alliance, neutral]   # neutral = Blackwater
+
+database: data/ah.sqlite
+user_agent: "ah-rnd/0.1 (personal auction analysis app; local use)"
+
+storage:
+  hourly_retention_days: 30   # hourly rows older than this are dropped (daily rollups stay)
+
+# Auction-house cut and deposit per faction. Classic values; confirm them in Forever.
+# deposit_pct is a share of the item's vendor sell price per 12 h of listing.
+houses:
+  alliance: {ah_cut: 0.05, deposit_pct: 0.05}
+  horde:    {ah_cut: 0.05, deposit_pct: 0.05}
+  neutral:  {ah_cut: 0.15, deposit_pct: 0.25}
